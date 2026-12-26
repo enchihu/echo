@@ -1,5 +1,5 @@
 // Simple steering bot. Runs the real step() without a clock. Not a human: use it to compare, not to predict.
-window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1,noise=0,maxTicks=60*60*8,force=null,wild=true,style=null,prize=null}={}){
+window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1,noise=0,maxTicks=60*60*8,force=null,wild=true,style=null,prize=null,pathFirst=false}={}){
  const e=__e;let q=seed*7919+13;const rnd=()=>((q=Math.imul(q,1664525)+1013904223>>>0)/4294967296);
  history.replaceState(null,'','#s='+seed);if(e.mode!=='home')e.home();e.start(first);prio=prio||e.HEROES[first].pool;const log={stage:[],rule:[],boss:[],bossAt:[],relics:[]};let buf=[],n=0,bossStart=0,seen=1;
  if(style)e.S.style=style;if(force)Object.assign(e.S,force);
@@ -7,7 +7,7 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
   if(e.mode==='fx'){e.skip();n--;continue}
   const S=e.S,m=e.mode;
   if(m==='won'||m==='lost')break;
-  if(m==='level'){const o=S.options;let k=0,b=99;o.forEach((v,i)=>{const r=prio.indexOf(v),s=v>=100?-2:v>=80?(prize==='up'?(v===80?0:1):prize==='loot'?(v===80?1:0):rnd()):v>=60?rnd():v>=40?(wild?(v===44&&S.hpMax<5?60:-.5+rnd()):70):v>=20?(v===24?40:v===25?6:20+v-20):S.lv[v]===4?-1:r<0?50:r;if(s<b){b=s;k=i}});e.select(k);continue}
+  if(m==='level'){if(pathFirst&&S.style)prio=[...new Set([e.HEROES[first].pool[0],e.partner(),...e.HEROES[first].pool])];const o=S.options;let k=0,b=99;o.forEach((v,i)=>{const r=prio.indexOf(v),s=v>=100?-2:v>=80?(prize==='up'?(v===80?0:1):prize==='loot'?(v===80?1:0):rnd()):v>=60?rnd():v>=40?(wild?(v===44&&S.hpMax<5?60:-.5+rnd()):70):v>=20?(v===24?40:v===25?6:20+v-20):S.lv[v]===4?-1:r<0?50:r;if(s<b){b=s;k=i}});e.select(k);continue}
   if(m==='clear'){log.stage.push(+(S.tick/60).toFixed(0));log.boss.push(S.bossKind);log.bossAt.push(+((S.tick-bossStart)/60).toFixed(0));e.free();e.enterDoor(door==='risk'?1:door==='safe'?0:rnd()<.5?0:1);log.rule.push(e.S.rule);continue}
   if(m!=='run')break;
   if(S.tick===2700)bossStart=2700;
@@ -28,3 +28,5 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
  }
  const S=e.S;return {hero:first,fuse:S.fuse.join(),max:S.lv.filter(v=>v>4).length,stats:S.stats.join(''),pas:S.pas,loot:JSON.stringify(S.loot),style:S.style,mods:S.mods.join(),ace:S.dealt.indexOf(Math.max(...S.dealt)),dealt:S.dealt.map(Math.round),mode:e.mode,at:S.stage,score:S.score,over:S.over?+((S.tick-S.over)/60).toFixed(0):0,level:S.level,cause:S.cause,relics:S.relics.join(),...log,n}
 };
+
+window.pathBot=opts=>window.runBot({...opts,pathFirst:true});

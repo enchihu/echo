@@ -1,0 +1,4 @@
+{
+ "how": "test/test.html + test/bot.js: runBot({seed:77,first:hero}).score, then seed 154. Scores differ between browsers, so compare on one machine only.",
+ "scores": {"blade":[878739,584898],"archer":[732545,320391],"plague":[763003,385426],"storm":[271934,504351],"soul":[928740,1503715],"clock":[547451,501886],"night":[992851,419725],"rebel":[909120,564481],"coach":[195531,314361],"guide":[302563,426468],"debt":[323096,708672],"rider":[213294,300610],"claw":[363897,415905],"cat":[333303,393360],"drill":[263553,318223],"shy":[229356,241549],"sub":[613486,230323],"gacha":[1245162,677621]}
+}

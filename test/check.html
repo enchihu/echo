@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO 測試</title>
+<style>body{background:#101833;color:#e5f1ff;font:16px system-ui;max-width:720px;margin:5% auto;padding:1rem}button,select{border:0;background:#8ff9e6;color:#15243e;padding:.7em;margin:4px;font-weight:bold}button:disabled{opacity:.4}pre{white-space:pre-wrap;word-break:break-word}iframe{width:320px;height:568px;position:fixed;left:-600px;top:0;border:0}</style>
+<h1>ECHO 測試</h1>
+<p>請使用獨立的本機 HTTP 來源。模擬會寫入這個來源的遊戲存檔。</p>
+<button id="rules" disabled>選牌與路線</button><select id="who"></select><button id="single" disabled>單人 6 局</button>
+<button id="batch" disabled>全員 108 局</button><p><label><input type="checkbox" id="path">優先選搭檔</label></p>
+<pre id="log">請先執行 python3 build.py 並以本機 HTTP 開啟這一頁。</pre>
+<iframe id="frame" title="ECHO"></iframe>
+<script>
+const $=id=>document.getElementById(id),f=$('frame'),lock=v=>document.querySelectorAll('select,button,input').forEach(b=>b.disabled=v);
+f.onload=async()=>{
+ try{
+  const w=f.contentWindow,e=w.__e;if(!e)throw Error('找不到測試頁');
+  for(const src of ['routes.js','bot.js'])await new Promise((ok,err)=>{let t=w.document.createElement('script');t.src=src;t.onload=ok;t.onerror=err;w.document.body.append(t)});
+  for(const k of e.HK)$('who').add(new Option(e.TXT.hero[k][0],k));
+  $('log').textContent='已就緒';lock(false);
+  $('rules').onclick=()=>{try{$('log').textContent=JSON.stringify(w.checkRoutes(),null,2)}catch(ex){$('log').textContent=ex.stack}};
+  async function run(heroes){
+   const out=$('log'),data=[];lock(true);out.textContent='';
+   try{
+    const bot=$('path').checked?w.pathBot:w.runBot;
+    for(const first of heroes)for(let i=1;i<=6;i++){
+     const r=bot({seed:i*77,first,door:'safe',lag:10,every:5,noise:.3,maxTicks:11600});
+     data.push([r.mods?r.mods.split(',').length:0,+!!r.fuse,+e.attuned()]);
+     out.textContent=data.length+' / '+heroes.length*6+'   '+e.TXT.hero[first][0]+'   '+r.score+'\n';
+     await new Promise(ok=>setTimeout(ok,5))
+    }
+    const sum=i=>data.reduce((n,t)=>n+t[i],0);
+    out.textContent+='每局選取怪招 '+(sum(0)/data.length).toFixed(2)+'\n聯動 '+sum(1)+'\n各 3 級 '+sum(2)
+   }catch(ex){out.textContent+=ex.stack}finally{lock(false)}
+  }
+  $('single').onclick=()=>run([$('who').value]);$('batch').onclick=()=>run(e.HK)
+ }catch(ex){$('log').textContent+='\n'+ex}
+};
+if(/^https?:$/.test(location.protocol))f.src='test.html';
+</script></html>
