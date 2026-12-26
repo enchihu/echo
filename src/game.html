@@ -250,7 +250,7 @@ function decodeRun(t){
  for(let t=0;t<SEG*GAP;t++){const a=k[floor(t/GAP)],z=k[floor(t/GAP)+1]||a,u=t%GAP/GAP;p.push({x:a.x+(z.x-a.x)*u,y:a.y+(z.y-a.y)*u,dir:z.x<a.x})}d.segs.push(p)}
  return d}catch{return null}
 }
-let RIVAL=null;try{const m=/[#&]c=([\w-]+)/.exec(location.hash);if(m)RIVAL=decodeRun(m[1])}catch{}
+let RIVAL=null;
 function newSeed(){if(RIVAL)return RIVAL.seed;const m=/[#&]s=(\d{1,10})\b/.exec(location.hash);return m?+m[1]>>>0:Math.random()*4294967296>>>0}
 function box(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(round(x),round(y),round(w),round(h))}
 function grad(c,y,h,stops){let l=c.createLinearGradient(0,y,0,y+h);stops.forEach(([t,q])=>l.addColorStop(t,q));return l}
@@ -295,6 +295,8 @@ const HEROES={
  gacha:{pool:[18,1,5,6,7],price:500,atk:2,map:{w:'#fff3c0',b:'#ffc24a',d:'#a0641c',y:'#ff9fd6',o:'#ff5a7a',r:'#c02a5a'},hat:[4,-10,['...kkkkk...','.kkrrrrrkk.','.krwwrrrrk.','krrwrrrrrrk','kkkkkkkkkkk','kyyyyyyyyyk','.kyyyyyyyk.','.kkyyyyykk.','...kkkkk...']]}
 };
 const HK=Object.keys(HEROES),heroName=k=>TXT.hero[k][0];
+// Read the challenge link only now: decodeRun needs the hero list above.
+{const m=/[#&]c=([\w-]+)/.exec(location.hash);if(m)RIVAL=decodeRun(m[1])}
 let SAVE={coins:0,own:['blade'],hero:'blade',floor:0,floors:{},runs:0,day:'',opt:{num:true,vib:true}};
 try{const q=JSON.parse(localStorage.getItem('echo.save')||'null');if(q)SAVE={...SAVE,...q,opt:{...SAVE.opt,...q.opt}};if(!HEROES[SAVE.hero]||!SAVE.own.includes(SAVE.hero))SAVE.hero='blade'}catch{}
 function persist(){try{localStorage.setItem('echo.save',JSON.stringify(SAVE))}catch{}}
