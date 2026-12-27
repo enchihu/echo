@@ -30,7 +30,7 @@ function triumph(){
  for(const e of S.enemies)burst(e.x,e.y,'#ffdf7f',8,60);S.hostile=[];S.zones=[];S.summons=[];S.enemies=[];S.boss=null;S.inv=0;endGod();
  blast(q,60,'#ffdf7f');burst(q.x,q.y,'#ffdf7f',70,150);burst(q.x,q.y,'#ff6fc4',40,110);halo(q.x,q.y,'#ffffff');S.shake=0;buzz([40,50,40,50,90]);sfx('champion');
  $('message').style.opacity=0;resetInput();
- const old=winOf(S.hero),t=max(1,round(S.won/60));S.before=old.t;S.crowned=!old.n;
+ const old=winOf(S.hero),t=max(1,floor(S.won/60));S.before=old.t;S.crowned=!old.n;
  SAVE.wins[S.hero]={n:old.n+1,t:old.t?min(old.t,t):t};SAVE.champ=S.hero;persist();check('win');
  bigWord('通關成功');scene2('triumph',2.7,()=>{mode='won';guideDone();render();panel()})
 }
