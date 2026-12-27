@@ -17,7 +17,7 @@ window.checkRoutes=function(){
          // From the third level up on, two cards carry on what was started, as long as there is anything to carry on.
          if((level>3||gift)&&!w){held++;const g=open.filter(e.rank).length;ok(q.filter(c=>c<24&&e.rank(c)).length>=Math.min(2,g),'nothing to carry on '+k+' '+q);steer++}
          // A card that fuses or awakens says so.
-         for(const c of q)if(c<24&&e.rank(c)===2){met++;const n=e.pairNote(c);ok(n&&n.includes(['練滿','合體','覺醒'][s.tops.length]),'note '+k+c)}
+         for(const c of q)if(c<24&&e.rank(c)===2){met++;const n=e.pairNote(c);ok(n&&n.includes(['練滿','合體','三合一'][s.tops.length]),'note '+k+c)}
        }
        R=(Math.imul(R,1664525)+1013904223)>>>0;const c=s.options.filter(c=>c<24);if(c.length)e.gain(c[R%c.length])
      }

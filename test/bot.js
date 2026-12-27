@@ -23,7 +23,6 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
    const safe=S.god>30;if(!safe)for(const o of S.enemies){push(o.x,o.y,(o.type==='boss'?64:40)+o.r,o.type==='boss'?5:3.2)}
    if(!safe)for(const o of S.summons)push(o.x,o.y,34,2);
    if(!safe)for(const o of S.hostile){push(o.x+o.vx*8,o.y+o.vy*8,32,4.4);push(o.x+o.vx*18,o.y+o.vy*18,26,2.6)}
-   const king=S.enemies.find(o=>o.kind==='king');if(king)for(let j=10;j<60;j+=10){const h=S.hist[king.k+j];if(h)push(h.x,h.y,24,1.6)}
    const cx=(S.b.l+S.b.r)/2,cy=(S.b.t+S.b.b)/2;let tx=cx+Math.cos(S.tick/75)*34,ty=cy+Math.sin(S.tick/75)*46;
    const goal=S.big?S.chest||S.lamps.filter(l=>!l.done&&l.until<=S.tick).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]:null;if(S.big){tx=p.x+Math.cos(S.tick/75)*34;ty=p.y+Math.sin(S.tick/75)*46}
    let c=null,cd=goal?26:70;for(const o of S.orbs){if(o.by)continue;const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<cd){cd=d;c=o}}if(c){tx=c.x;ty=c.y}
@@ -32,7 +31,11 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
    let pull=.55;
    if(S.hp<S.hpMax){let g=null,gd=130;for(const o of S.hearts){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<gd){gd=d;g=o}}if(g){tx=g.x;ty=g.y;pull=.8}}
    if(safe&&god){let g=null,gd=1e9;for(const o of S.enemies){const d=Math.hypot(o.x-p.x,o.y-p.y);if(o.hp>0&&d<gd){gd=d;g=o}}if(g){tx=g.x;ty=g.y}}
-   if(S.boom>S.tick&&S.echoes.length&&!blind){let g=null,gd=1e9;for(const o of S.echoes){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<gd){gd=d;g=o}}tx=g.x;ty=g.y;pull=gd>16?3:.4}
+   // Red areas: walk to the nearest spot that stays clear, and do not walk into one.
+   const Z=blind||S.god>20?[]:S.zones.filter(z=>z.hit>S.tick&&z.hit-S.tick<95),bad=(x,y,s=-6)=>{let n=0;for(const z of Z)if(e.inZone(z,{x,y},s))n+=1+40/(z.hit-S.tick+4);return n};let hold=false;
+   if(Z.length){let q=null,v=1e9;for(const d of [0,10,20,32,46,62,80,110])for(let i=0;i<(d?16:1);i++){const x=p.x+Math.cos(i*Math.PI/8)*d,y=p.y+Math.sin(i*Math.PI/8)*d;if(x<S.b.l||x>S.b.r||y<S.b.t||y>S.b.b)continue;const w=bad(x,y)*200+d;if(w<v){v=w;q=[x,y,d]}}
+    if(q&&q[2]){tx=q[0];ty=q[1];pull=5}else{const k=Math.hypot(tx-p.x,ty-p.y)||1;if(bad(p.x+(tx-p.x)/k*14,p.y+(ty-p.y)/k*14))hold=true}}
+   if(hold)pull=0;
    const d=Math.hypot(tx-p.x,ty-p.y)||1;vx+=(tx-p.x)/d*pull;vy+=(ty-p.y)/d*pull;
    for(const [w,s] of [[p.x-S.b.l,1],[S.b.r-p.x,-1]])if(w<24)vx+=s*(1-w/24)*1.5;for(const [w,s] of [[p.y-S.b.t,1],[S.b.b-p.y,-1]])if(w<24)vy+=s*(1-w/24)*1.5;
    vx+=(rnd()-.5)*noise;vy+=(rnd()-.5)*noise;if(circle){vx=-Math.sin(S.tick/75);vy=Math.cos(S.tick/75)*1.3}if(stand&&(stand===true||S.stage>=stand))vx=vy=0;const g=Math.hypot(vx,vy);buf.push(g>.1?{ox:0,oy:0,x:vx/g*12,y:vy/g*12}:null)
