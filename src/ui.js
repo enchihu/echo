@@ -1,4 +1,4 @@
-// ----- Pictures before words. Cards, doors and results show small signs with a number; the full sentence lives in the pause sheet.
+// ----- Buttons and status use signs everybody knows (play, gear, share). Anything the player has to choose between is explained in words.
 const GL={k:'#0a0f26',w:'#fff6de',b:'#7fd4ff',d:'#3f7fc0',y:'#ffd45a',o:'#ff8a4c',r:'#ff5a72',p:'#d79bff',g:'#7dffb0',m:'#8a9ac4'};
 const GLYPH={
  dmg:['......kkk','.....kwwk','....kwbwk','...kwbwk.','kkkwbwk..','kyywwk...','.koyk....','koykyk...','kkk.kk...'],
@@ -19,6 +19,8 @@ const GLYPH={
  home:['....w....','...www...','..wwwww..','.wwwwwww.','wwwwwwwww','.www.www.','.ww...ww.','.ww...ww.','.ww...ww.'],
  save:['...www...','...www...','...www...','.wwwwwww.','..wwwww..','...www...','w...w...w','w.......w','wwwwwwwww'],
  person:['...www...','..wwwww..','..wwwww..','..wwwww..','...www...','.........','.wwwwwww.','wwwwwwwww','wwwwwwwww'],
+ share:['......www','......www','....wwwww','www.ww...','wwww.....','www.ww...','....wwwww','......www','......www'],
+ check:['.........','........w','.......ww','......ww.','w....ww..','ww..ww...','.wwww....','..ww.....','.........'],
  duel:['w.......w','ww.....ww','.ww...ww.','..ww.ww..','...www...','..ww.ww..','y.w...w.y','.y.....y.','y.y...y.y'],
  play:['ww.......','wwww.....','wwwwww...','wwwwwwww.','wwwwwwwww','wwwwwwww.','wwwwww...','wwww.....','ww.......'],
  gear:['...w.w...','.w.www.w.','..wwwww..','wwww.wwww','.ww...ww.','wwww.wwww','..wwwww..','.w.www.w.','...w.w...']
@@ -40,43 +42,25 @@ function chip([k,v='',mood],old){
 function chips(list,before){const q=document.createElement('span');q.className='chips';list.forEach((c,i)=>q.append(chip(c,before&&before[i]?before[i][1]:undefined)));return q}
 const face=(el,k,text='')=>{el.replaceChildren(sign(k),text)};
 
-// Skills: a few words when it is new, only the numbers that change after that.
-const SAY=['砍身邊一整圈','射得更快','走過的路會留毒','吃掉分身變強','分身之間放電','對面多一組分身','打中會變慢','打倒的怪會爆炸','自動擋一下','分身疊成一隻大的','怪會跟著分身走','受傷可以先欠著','餐袋在分身間傳','沿路放夾子','打怪來一隻貓','每秒一次震波','怪靠近就推開','快被打到就換位','打怪就抽獎'];
+// What each skill does, in one plain sentence, and the numbers that grow: [label, value, unit].
+const SAY=[()=>'自動揮劍，砍身邊一整圈的怪',()=>'自動射擊變得更快',()=>'走過的路會留下毒霧，怪踩到就受傷',()=>'碰到分身就吃掉它，攻擊越來越強，每吃 '+(S.hero==='soul'?2:4)+' 隻回 1 顆心',()=>'閃電從你身上連過每隻分身，碰到的怪都會被電',()=>'對面多一組對稱的分身，一起幫你打',()=>'子彈打中會讓怪變慢，變慢的怪更痛',()=>'被打倒的怪會爆炸，炸傷旁邊的怪',()=>'自動幫你擋下一次攻擊',()=>'分身疊成一隻大的，疊越多層越強',()=>'怪會改去追分身，追分身的怪更痛',()=>'受傷先不扣血，時間內打倒夠多怪就免還',()=>'餐袋在分身之間飛來飛去，撞到怪就痛，越傳越痛',()=>'沿路放下夾子，夾住怪 1.5 秒',()=>'打倒夠多怪就來一隻貓，幫你抓怪',()=>'每秒跟分身一起踏出震波，重疊的地方更痛',()=>'附近沒怪就蓄力，怪一靠近就把牠們推開',()=>'快被打到時，自動和分身交換位置',()=>'打倒夠多怪就抽 1 次獎，10 抽有保底'];
 const NUM=[
- l=>[['dmg',3+2*l]],l=>[['rate','+'+rate(l)+'%']],l=>[['clock',1+l+'s']],l=>[['dmg','+'+boost(l)+'%'],['ghost','×'+(S.hero==='soul'?2:4)],['heart','+1']],
- l=>[['clock',interval(l).toFixed(1)+'s']],l=>[['dmg',25+15*l+'%']],l=>[['ice','−'+(28+6*l)+'%'],['dmg','+'+(10+6*l)+'%']],l=>[['area',round((3+l*3)*bang())]],
- l=>[['shield','×1'],['clock',22-3*l+'s']],l=>[['dmg',round((.72+.045*l)*100)+'%']],l=>[['dmg','+'+(20+10*l)+'%']],l=>[['clock',secs(debtTime())+'s'],['skull','×'+debtNeed(l)]],
- l=>[['bag',7+3*l]],l=>[['trap',10+4*l],['clock','1.5s']],l=>[['skull','×'+(26-2*l)],['cat','×'+catMax(l)]],l=>[['area',round(2.6+1.4*l)]],
- l=>[['area',round((10+6*l)*1.4)]],l=>[['clock',secs(540-45*l-70*up('sub'))+'s']],l=>[['skull','×'+pullNeed(l)],['dice','×1']]
+ l=>[['傷害',3+2*l]],l=>[['射速','+'+rate(l)+'%']],l=>[['停留',1+l,' 秒'],['每秒傷害',round(4.4+2*l)]],l=>[['攻擊','+'+boost(l)+'%']],
+ l=>[['每隔',interval(l).toFixed(1),' 秒'],['傷害',5+2*l]],l=>[['火力',25+15*l+'%']],l=>[['變慢',28+6*l+'%'],['多受傷害',10+6*l+'%']],l=>[['爆炸傷害',round((3+l*3)*bang())]],
+ l=>[['每隔',22-3*l,' 秒恢復']],l=>[['每層火力',round((.72+.045*l)*100)+'%']],l=>[['多受傷害',20+10*l+'%']],l=>[['期限',secs(debtTime()),' 秒'],['要打倒',debtNeed(l),' 隻']],
+ l=>[['傷害',7+3*l]],l=>[['傷害',10+4*l]],l=>[['每打倒',26-2*l,' 隻'],['最多',catMax(l),' 隻貓']],l=>[['傷害',round(2.6+1.4*l)]],
+ l=>[['最高傷害',round((10+6*l)*1.4)]],l=>[['每隔',secs(540-45*l-70*up('sub')),' 秒 1 次']],l=>[['每打倒',pullNeed(l),' 隻']]
 ];
-const MAXED=['多砍第二圈','每 5 發貫穿全場','中毒就毒到倒下','吃完狂暴 3 秒','電線圍住全觸電','倒影連出光線','中 5 發就結凍','連倒 10 隻全場炸','擋住就清子彈','每 5 秒重踏清場','消失前吸怪再炸','還清回 1 顆心','第 4 手大爆炸','一次夾一群','5 貓到齊，大貓掃場','每 8 拍超大震波','蓄滿多擋 1 下','換位後隱身 2 秒','5 抽就保底'];
-const FUSED={'0-1':'揮斬甩出 8 把刀','0-7':'踢出爆炸球','1-4':'打中放電，再傳 2 隻','1-5':'分身一次射 3 發','1-6':'打中碎成 3 片冰','2-4':'中毒的怪會被雷劈','2-7':'中毒的倒下就炸','3-5':'吃掉的分身會回來','3-7':'吃完衝擊，清子彈','6-8':'每 6 秒放出冰殼','7-9':'每疊一層炸一次','2-10':'跟隊的怪互相傳毒','7-11':'還清就全場爆炸','6-12':'餐袋經過就結凍','7-13':'夾子會連環爆','2-14':'貓抓到就中毒','4-15':'每兩拍放一次電','6-16':'推開時順便結凍','5-17':'倒影也能換位','1-18':'爆擊多抽 1 次'};
-const WILD=[['往後也射一發'],['子彈撞牆會彈回來'],['站著不動時',[['rate','+80%']]],['一直走就更痛',[['dmg','+50%']]],['',[['dmg','+50%'],['heart','−2','bad']]],['撿滿就放一圈子彈',[['orb','×12']]],['分身一出現就炸'],['倒下就倒帶 5 秒',[['heart','×1']]],['隨機 2 招各升 1 級',[['dice','×2']]],['剩 1 顆心時',[['dmg','+80%']]],['子彈變大',[['rate','−15%','bad']]],['怪越近越痛',[['dmg','+60%']]],['打 Boss 時',[['dmg','+35%']]]];
-const FLOW={
- rush:['分身來得快',()=>[['clock','3s'],['ghost','+2'],['dmg','−10%','bad']]],slow:['分身慢，但很痛',()=>[['dmg','×1.9'],['clock',S.hero==='clock'?'6.5s':'8s','bad']]],
- snake:['分身排隊跟著你',()=>[['dmg','+35%']]],timed:['分身到時間就自爆',()=>[['clock','2.5s'],['area','8s']]],
- boss:['讓分身替你打',()=>[['ghost','+55%'],['you','','no']]],flat:['分身越多你越強',()=>[['you','+65%'],['ghost','','no']]],
- party:['靠近分身射更快',()=>[['rate','+60%']]],guard:['分身原地當砲台',()=>[['rate','+60%'],['boot','','no']]]};
-const DROP={gate:['往四周丟罰單',n=>[['clock','5s'],['card','×'+(n?20:12)]]],king:['從前的你一起打',n=>[['ghost',n?'×2':'×1']]],eater:['打怪就回血',n=>[['skull','×'+(n?40:60)],['heart','+1']]],split:['怪倒下噴黏液彈',n=>[['orb','×'+(n?5:3)]]]};
-const GROW={blade:[['heart','+1'],['dmg','+15%']],archer:[['boot','+8%'],['dmg','+12%']],plague:[['mag','+50%'],['dmg','+30%']],storm:[['crit','+10%'],['dmg','+20%']],soul:[['heart','+1'],['ghost','▸'],['heart','+1']],clock:[['clock','−0.5s'],['ghost','+1']],night:[['moon','+1s'],['clock','−2s']],rebel:[['ghost','+25%']],coach:[['heart','+1'],['ghost','+1']],guide:[['ghost','+1'],['mag','+30%']],debt:[['clock','+1.5s'],['skull','−2']],rider:[['boot','+10%'],['bag','+25%']],claw:[['orb','+10%'],['trap','+2']],cat:[['cat','+1'],['crit','+5%']],drill:[['ghost','+1'],['area','+20%']],shy:[['boot','↑'],['clock','−30%']],sub:[['clock','−1s'],['ghost','+1']],gacha:[['dice','+1'],['skull','−1']]};
-const BORN={blade:['',[['heart','+1']]],archer:['',[['boot','+10%']]],plague:['',[['mag','+50%']]],storm:['',[['crit','+10%']]],soul:['吃分身回血',[['ghost','×2'],['heart','+1']]],clock:['分身來得快',[['clock','4s'],['ghost','+1']]],night:['定時隱身',[['clock','12s'],['moon','2s']]],rebel:['分身倒著走',[]],coach:['分身疊成一隻',[['heart','×6']]],guide:['開場就有分身',[['ghost','+1'],['mag','+30%']]],debt:['受傷先欠著',[]],rider:['',[['boot','+12%']]],claw:['',[['orb','+10%']]],cat:['',[['cat','+1'],['crit','+5%']]],drill:['',[['ghost','+1']]],shy:['沒怪時跑更快',[['boot','↑']]],sub:['分身替你擋一下',[['ghost','+1'],['shield','×1']]],gacha:['',[['dice','+1']]]};
-const KEEP={watch:['分身兩倍速',[['ghost','×2']]],thread:['你和分身之間有割線',[]],tomb:['分身消失就爆炸',[['ghost',''],['area','']]],pact:['馬上升級',[['card','+2'],['heart','−2','bad']]],lamp:['分身幫你撿經驗',[['orb','+50%']]]};
-const STATCHIP=[[['crit','+8%']],[['crit','+25%'],['dmg','↑']],[['boot','+6%']],[['mag','+25%']],[['heart','+2']],[['clock','−0.7s'],['ghost','+1']]];
-const LAW={feast:['經驗加倍',['orb']],night:['看不遠',['moon']],ice:['會一直滑',['ice']],seal:['你不能打',['dmg','no']],shrink:['場地變小',['squeeze']],grudge:['分身會咬你',['bad']]};
-// Level pips. Awakening progress uses the same squares and ends in a star.
-function pips(n,of,cls=''){const q=document.createElement('span');q.className='pips '+cls;for(let i=0;i<of;i++){const d=document.createElement('i');if(i<n)d.className=i===n-1?'on new':'on';q.append(d)}return q}
-// What a card shows, by card code.
-function brief(c){
- if(c>=100)return {say:FUSED[FK[c-100]]};
- if(c===80)return {num:GROW[S.hero]};
- if(c>=90&&c<100){const [say,num]=KEEP[Object.keys(RELICS)[c-90]];return {say,num}}
- if(c>80){const k=BK[c-81],n=S.loot[k]||0,[say,f]=DROP[k];return {say:n?'':say,num:f(n),was:n?f(0):null}}
- if(c>=60){const [say,f]=FLOW[SK[c-60]];return {say,num:f()}}
- if(c>=40){const [say,num]=WILD[c-40];return {say,num}}
- if(c>=20)return {num:STATCHIP[c-20],pips:c!==24?[S.stats[c-20]+1,3]:null};
- const lv=S.lv[c];if(lv===4&&!(c===primary()&&S.style&&toAwake()===1))return {say:MAXED[c]};
- return {say:lv?'':SAY[c],num:NUM[c](lv+1),was:lv?NUM[c](lv):null,pips:[lv+1,5]}
+const STATSAY=['更容易打出爆擊，爆擊率 +8%','爆擊打得更痛，爆擊傷害 +25%','走得更快，移動速度 +6%','從更遠的地方撿到經驗，範圍 +25%','馬上回復 2 顆心','分身快 0.7 秒出現，上限 +1 隻'];
+// The numbers row under a skill: old value first when it is an upgrade.
+function nums(now,before){
+ const q=document.createElement('span');q.className='nums';
+ now.forEach(([label,v,unit=''],i)=>{const e=document.createElement('i'),b=document.createElement('b'),o=before&&before[i][1];b.textContent=(before&&o!==v?o+' ▸ ':'')+v;e.append(label+' ',b,unit);q.append(e)});return q
 }
+const LAW={feast:['orb'],night:['moon'],ice:['ice'],seal:['dmg','no'],shrink:['squeeze'],grudge:['bad']},lawSign=k=>sign(LAW[k][0],!!LAW[k][1]);
+// What the game is, for anyone who opens it for the first time. Shown in the settings sheet.
+const HOWTO=[['boot','拖曳就能走，攻擊是自動的'],['ghost','每 5 秒，過去的你會回來，重走你剛剛的路，幫你一起打'],['orb','撿綠色經驗升級，三選一變強'],['skull','每層撐到最後會出現 Boss，打贏就上樓'],['crown','打贏第 4 層就通關']];
+function howTo(){const el=document.createElement('div');el.className='howto';for(const [k,t] of HOWTO){const q=document.createElement('div'),b=document.createElement('span');b.textContent=t;q.append(sign(k),b);el.append(q)}return el}
 // Pause sheet: a wall of icons. Tap one to read it.
 function iconWall(rows){
  const el=document.createElement('div'),wall=document.createElement('div'),box_=document.createElement('p');el.className='sheetwall';wall.className='wall';box_.className='tell';

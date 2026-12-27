@@ -36,10 +36,10 @@ const primary=()=>HEROES[S.hero].pool[0],partner=(k=S.style)=>PATHS[S.hero][k],
       attuned=()=>!!S.style&&S.lv[primary()]>=3&&S.lv[partner()]>=3,
       fusePair=(i,j)=>FP.some(p=>p.includes(i)&&p.includes(j)&&i!==j);
 function styleCard(key){
- const [desc,name]=RES[key];
+ const name=RES[key][1],[,gainIt,cost]=TXT.style[key],late=v=>key==='slow'&&S.hero==='clock'?v.replace('8 秒','6.5 秒'):v;
  return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:fusePair(primary(),partner(key))?'可聯動':'流派',
-  desc:key==='slow'&&S.hero==='clock'?desc.replace('8 秒','6.5 秒'):desc,
-  note:[icon(primary()),'5 ＋',icon(partner(key)),'3 ＝ ★'],res:name}
+  desc:gainIt,cost:late(cost),
+  note:[icon(primary()),'5 級 ＋',icon(partner(key)),'3 級 → 覺醒'],res:name}
 }
 function draw3(reRoll){
  const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),pool=HEROES[S.hero].pool,main=primary(),out=[];
