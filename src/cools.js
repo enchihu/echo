@@ -26,11 +26,11 @@ function slotList(){
  return list
 }
 function slotRow(){
- const list=slotList(),step=min(17,floor(115/max(1,list.length))),z=min(14,step-1),lit=S.lit||={},aim=aimKind();let x=34;
+ const list=slotList(),step=min(17,floor(115/max(1,list.length))),z=min(14,step-1),lit=S.lit||={};let x=34;
  for(const q of list){
  const y=331,c=q.cool;
  if(typeof q.key==='number'){
- if(q.key===primary()||isKind(q.key,aim)&&setOf(aim)>1)box(g,x-1,329,z+2,1,q.key===primary()?'#ffd45a':KIND[aim].col);
+ if(isGold(q.key))box(g,x-1,329,z+2,1,'#ffd45a');
  if(q.n>4)box(g,x-1,330,z+2,16,'#8a5a18')
  }
  if(q.art[1]){g.drawImage(q.art[0],x,y-1,z-4,z-4);g.drawImage(q.art[1],x+4,y+3,z-4,z-4)}else g.drawImage(q.art[0],x,y+(14-z)/2,z,z);

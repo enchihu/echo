@@ -1,4 +1,4 @@
-// The ghost styles each hero can pick from. Left out: styles that switch off what the hero is about.
+// The ghost wild cards each hero can meet, at most one per run. Left out: styles that switch off what the hero is about.
 const PATHS={
  blade:['snake','party','flat','rush','slow'],
  archer:['guard','rush','party','boss','snake','slow'],
@@ -19,51 +19,45 @@ const PATHS={
  sub:['rush','boss','guard','slow','party'],
  gacha:['party','guard','rush','timed','slow']
 };
-// Compact card text, unlock message and pause-sheet explanation.
-const RES={
- rush:['3 秒一影，上限 +2，傷害 −10%','登場環射','定時出影時向八方發射'],
- slow:['8 秒一影，分身傷害 ×1.9','降臨消彈','定時出影時清除你和它身邊的子彈'],
- snake:['分身排隊跟隨，傷害 +35%','電索','每秒電擊隊伍連線上的敵人'],
- timed:['2.5 秒一影，8 秒後自爆','爆破吸星','自爆範圍變大，吸回附近經驗'],
- boss:['有分身時本體停手，分身 +55%','代收經驗','分身擊殺時自動吸回附近經驗'],
- flat:['分身停手，每隻增傷 65%（上限 5）','殘影震波','有分身時，本體每 3 秒放出震波'],
- party:['每隻近身分身讓你射速 +60%','合圍擊退','有分身在身邊時，每 2 秒擊退附近敵人'],
- guard:['分身定點射擊，射速 +60%','砲台貫穿','砲台子彈多貫穿一名敵人']
-};
 const primary=()=>HEROES[S.hero].pool[0],
-      // The style's own effect wakes up once the first skill and any other one are at three.
-      attuned=()=>!!S.style&&S.lv[primary()]>=3&&S.lv.some((v,i)=>v>=3&&i!==primary()),
       fusePair=(i,j)=>FP.some(p=>p.includes(i)&&p.includes(j)&&i!==j);
 function styleCard(key){
- const name=RES[key][1],[,gainIt,cost]=TXT.style[key],late=v=>key==='slow'&&S.hero==='clock'?v.replace('8 秒','6.5 秒'):v;
- return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:'流派',desc:gainIt,cost:late(cost),res:name}
+ const [name,gainIt,cost]=TXT.style[key],late=v=>key==='slow'&&S.hero==='clock'?v.replace('8 秒','6.5 秒'):v;
+ return {cls:'mod',col:MOD_COL,icon:styleIcon(key),name,tag:'怪招',desc:gainIt,cost:late(cost)}
 }
+function flowCard(k){
+ const q=KIND[k];
+ return {cls:'flow',col:q.col,icon:sign(q.sign),name:q.name,desc:TXT.flow[S.hero][k],bonus:'變強後：'+q.bonus}
+}
+// Cards 30-35 are flows, in the order of KIND.
+const flowCode=k=>30+KK.indexOf(k);
 function draw3(reRoll){
- const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),main=primary(),out=[];
- const open=openList(),own=S.pool.filter(i=>S.lv[i]),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
+ if(!S.flow)return FLOWS[S.hero].map(flowCode);
+ const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),out=[];
+ const open=openList(),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
  const ready=FP.map((_,k)=>k).filter(k=>FP[k].some(i=>S.lv[i]>=5)&&FP[k].every(i=>S.lv[i]>=3)&&!S.fuse.includes(FK[k])).map(k=>100+k);
  const fresh=c=>!reRoll||!S.options.includes(c);
  const pick=list=>{let q=list.filter(c=>!out.includes(c));const next=q.filter(fresh);if(next.length)q=next;
    if(!q.length)return false;out.push(q[floor(R()*q.length)]);return true};
- if(S.level>=4&&!S.style&&!S.gift){
-   const list=PATHS[S.hero].filter(k=>!(STYLE_CLASH[k]||[]).some(i=>S.lv[i])).map(k=>60+SK.indexOf(k));
-   while(out.length<3&&pick(list)){}
-   return out
- }
  // Only scheduled XP levels. Rerolling cannot sneak wilds into bonus picks.
- const special=!S.gift&&S.level>=6&&(S.level-6)%5===0;
- const wild=special?TXT.mod.map((_,i)=>i).filter(i=>!S.mods.includes(i)&&!(i===4&&S.hpMax<=3)&&!(i===8&&open.length<2)
+ const special=!S.gift&&S.level>=5&&(S.level-5)%4===0;
+ let wild=[];
+ if(special){
+  wild=TXT.mod.map((_,i)=>i).filter(i=>!S.mods.includes(i)&&!(i===4&&S.hpMax<=3)&&!(i===8&&open.length<2)
    &&!(i===2&&(mod(3)||['rider','guide','rebel'].includes(S.hero)))&&!(i===3&&mod(2))
-   &&!([2,3,10].includes(i)&&S.style==='boss')&&!(i===6&&S.style==='slow')&&!(i===11&&S.hero==='shy')).map(i=>40+i):[];
- const grow=open.filter(i=>S.lv[i]),unseen=open.filter(i=>!S.lv[i]),aim=aimKind(),
-       self=grow.filter(i=>i===main),kin=setOf(aim)<3?unseen.filter(i=>isKind(i,aim)):[],mates=unseen.filter(i=>own.some(j=>fusePair(i,j)));
- // One slot always leads to the awakening: by turns the first skill and the kind that is closest to three.
- pick(ready)||pick(S.gift||S.level%2?kin:self)||pick(self)||pick(kin)||pick(grow)||pick(open);
- if(wild.length){pick(grow)||pick(mates)||pick(open)||pick(stats);pick(wild)}
+   &&!([2,3,10].includes(i)&&S.style==='boss')&&!(i===6&&S.style==='slow')&&!(i===11&&S.hero==='shy')).map(i=>40+i);
+  // A new way for the ghosts to behave, at most one per run.
+  const ways=S.style?[]:PATHS[S.hero].filter(k=>!(STYLE_CLASH[k]||[]).some(i=>S.lv[i])&&!(k==='boss'&&[2,3,10].some(mod))&&!(k==='slow'&&mod(6))).map(k=>60+SK.indexOf(k));
+  if(ways.length&&R()<.5)wild=ways
+ }
+ const gold=open.filter(isGold),grow=open.filter(i=>S.lv[i]),unseen=open.filter(i=>!S.lv[i]),mates=unseen.filter(i=>S.pool.some(j=>S.lv[j]&&fusePair(i,j)));
+ // One slot is always gold.
+ pick(ready);if(!out.length||!awake())pick(gold)||out.length||pick(open);
+ if(wild.length){if(out.length<2)pick(grow)||pick(mates)||pick(open)||pick(stats);pick(wild)}
  else{
    // The others: deepen what is there, or something new to combine.
    if(R()<.5)pick(grow);else pick(mates)||pick(unseen);
-   if(R()<.45)pick(stats);
+   if(out.length<3&&R()<.45)pick(stats);
    if(out.length<3)pick(unseen.filter(fresh))||pick(grow.filter(fresh))||pick(stats.filter(fresh))||pick(open)
  }
  while(out.length<3&&pick(stats)){}
@@ -76,7 +70,6 @@ function pullXP(p,r){
  for(const o of S.orbs)if(!o.by&&at(p,o)<r)o.by=S.p
 }
 function onResonantSpawn(e){
- if(!attuned())return;
  if(S.style==='rush'){
   for(let i=0;i<8;i++){const a=i*TAU/8;S.shots.push({x:e.x,y:e.y,vx:cos(a)*2.7,vy:sin(a)*2.7,life:38,echo:true,power:4+2*S.stage,src:PLAIN})}
   halo(e.x,e.y,STYLE_COL)
@@ -86,7 +79,7 @@ function onResonantSpawn(e){
  }
 }
 function resonate(t){
- if(t%60||!S.echoes.length||!attuned())return;
+ if(t%60||!S.echoes.length||!S.style)return;
  const p=S.p;
  if(S.style==='snake'){
   const path=[p,...S.echoes].map(origin);
@@ -98,14 +91,15 @@ function resonate(t){
  }else if(S.style==='flat'&&t%180===0&&S.rule!=='seal')explode(p,48,3+S.stage,false,STYLE_COL,PLAIN)
 }
 
-// Help utility heroes keep up with bosses once their support pair is online.
+// Help utility heroes keep up with bosses once their flow is strong.
 // Cooldowns and damage use simulation ticks, independent of render frame rate.
 const SPECIAL={
- guide:'分身靠近 Boss 也能標記增傷',
- sub:'可換位時，每 3 秒從分身追擊',
- debt:'分身擊殺抵兩隻，還清時反擊',
- rider:'轉手兩次後，餐袋追送一擊',
- claw:'夾子觸發時追加一次追擊'
+ rebel:'打中 Boss 12 下，就在牠身上引爆一次',
+ guide:'Boss 靠近分身時也會更痛',
+ sub:'可以換位時，分身每 3 秒多打一下',
+ debt:'分身打倒 1 隻抵 2 隻，還清時全場受傷',
+ rider:'餐袋傳兩次以上，落地時多打一下',
+ claw:'夾子夾到怪時，多打一下'
 };
 function relayShot(p,src,power){
  const q=nearestTo(p,S.enemies.filter(z=>z.hp>0));

@@ -1,60 +1,57 @@
-// ----- Skill kinds. Every skill belongs to one or two; owning two or three of a kind switches on a bonus for the rest of the run.
-// The hero only fixes the first skill. Which other skills can turn up is drawn anew for every run, from all of them.
+// ----- One build per run. At the first level up the player picks one of the hero's two flows. Skills of that flow, and the hero's own first skill, are "gold".
+// Every gold card lights one cell: STRONG cells switch the flow's bonus on, FULL cells awaken the hero. That is the only rule to learn.
 const KIND={
- ghost:{name:'分身系',col:'#62ffe3',sign:'ghost',two:'分身傷害 +20%',three:'分身上限 +2 隻'},
- shot:{name:'子彈系',col:'#8fc8ff',sign:'rate',two:'射速 +20%',three:'子彈多穿過 1 隻怪'},
- area:{name:'範圍系',col:'#ffb067',sign:'area',two:'範圍招式傷害 +25%',three:'每打倒 20 隻大爆炸 1 次'},
- ail:{name:'異常系',col:'#d6e86a',sign:'ice',two:'打中毒、變慢的怪傷害 +20%',three:'異常的怪倒下會凍住旁邊的怪',more:'中毒、變慢、結冰、被夾住、跟著分身走，都算異常'},
- guard:{name:'保命系',col:'#a9baff',sign:'shield',two:'生命上限 +1',three:'每 20 秒回 1 顆心'},
- helper:{name:'幫手系',col:'#ffc2d8',sign:'cat',two:'幫手傷害 +30%',three:'幫手出手快 40%'}
+ ghost:{name:'分身流',col:'#62ffe3',sign:'ghost',bonus:'分身多 2 隻，傷害 +20%'},
+ shot:{name:'子彈流',col:'#8fc8ff',sign:'rate',bonus:'射速 +20%，子彈多穿過 1 隻怪'},
+ area:{name:'範圍流',col:'#ffb067',sign:'area',bonus:'金框招傷害 +25%，每打倒 20 隻大爆炸'},
+ ail:{name:'冰毒流',col:'#d6e86a',sign:'ice',bonus:'打中的怪變慢，傷害 +20%'},
+ guard:{name:'護身流',col:'#a9baff',sign:'shield',bonus:'多 1 顆心，每 20 秒回 1 顆心'},
+ helper:{name:'幫手流',col:'#ffc2d8',sign:'cat',bonus:'幫手傷害 +30%，出手快 40%'}
 };
-const KK=Object.keys(KIND),TYPES=[['area'],['shot'],['ail','area'],['ghost','guard'],['ghost','ail'],['ghost','shot'],['shot','ail'],['area'],['guard'],['ghost','area'],['ghost','ail'],['guard'],['helper','shot'],['helper','ail'],['helper'],['area','ghost'],['area','guard'],['guard','helper'],['helper','shot']];
-const SLOTS=5,OPEN=10;
-// One big ghost cannot live with skills that eat, mirror, swap or pass things between ghosts.
-const CLASH={9:[3,5,12,17],3:[9],5:[9],12:[9],17:[9]},STYLE_CLASH={flat:[3,9],party:[9],boss:[9]};
+// Which flows count a skill as gold.
+const KK=Object.keys(KIND),TYPES=[['area','shot'],['shot'],['ail','area'],['ghost'],['ghost','ail','area'],['ghost','shot'],['shot','ail'],['area','ghost'],['guard'],['ghost','area'],['ghost','ail'],['guard'],['helper'],['helper'],['helper'],['area','ghost'],['guard'],['guard','ghost','helper'],['helper']];
+const SLOTS=5,OPEN=7,STRONG=3,FULL=6;
+// The two flows of every hero, and the skills that suit him. 0-8 are common; 9-18 belong to one hero and are only lent to heroes they make sense for.
+const FLOWS={blade:['area','shot'],archer:['shot','ail'],plague:['ail','area'],storm:['ghost','ail'],soul:['ghost','area'],clock:['ghost','shot'],night:['ail','shot'],rebel:['area','ghost'],coach:['ghost','area'],guide:['ghost','ail'],debt:['guard','ghost'],rider:['helper','shot'],claw:['helper','ail'],cat:['helper','guard'],drill:['area','ghost'],shy:['guard','ail'],sub:['guard','helper'],gacha:['helper','shot']};
+const SUITS={
+ blade:[1,2,4,5,6,7,8],archer:[2,4,5,6,7,8],plague:[1,3,4,5,6,7,8],storm:[1,2,5,6,7,8],soul:[0,1,2,4,5,7,8],clock:[1,2,3,4,6,7,8],night:[0,1,2,3,4,5,7,8],rebel:[0,1,2,3,4,5,8],
+ coach:[0,1,4,6,7,8,15],guide:[1,2,4,5,6,7,8,15],debt:[1,4,5,6,7,8,17],rider:[1,4,5,6,7,8,14,17],claw:[1,2,4,6,7,8,14,18],cat:[1,2,6,7,8,12,13,16],drill:[1,4,5,6,7,8,10],shy:[1,4,5,6,7,8,17],sub:[1,4,5,8,11,12,13,14],gacha:[1,5,6,7,8,11,12,13]
+};
+// Ghosts that never fight are no use to someone who eats or piles them up.
+const STYLE_CLASH={flat:[3,9],party:[9],boss:[9]};
 const isKind=(i,k)=>i<19&&TYPES[i].includes(k);
-const tally_=lv=>{const n={};for(const k of KK)n[k]=0;lv.forEach((v,i)=>{if(v)for(const k of TYPES[i])n[k]++});return n};
-function recount(){S.kinds=tally_(S.lv)}
-const setOf=k=>S.kinds[k];
-// The kind closest to three; the first skill's own kinds win a tie.
-const aimKind=()=>[...new Set([...TYPES[primary()],...KK])].sort((a,b)=>setOf(b)-setOf(a))[0];
-const fits=i=>!(CLASH[i]||[]).some(j=>S.lv[j])&&!(STYLE_CLASH[S.style]||[]).includes(i);
+const goldIn=(i,k,own)=>i===own||isKind(i,k),isGold=i=>i<19&&!!S.flow&&goldIn(i,S.flow,primary());
+// Lit cells: every level a gold skill has gained. The level the hero starts with does not count.
+const litOf=lv=>S.flow?lv.reduce((n,v,i)=>n+(v&&isGold(i)?v-Number(i===primary()):0),0):0;
+const lights=()=>litOf(S.lv),strong=()=>lights()>=STRONG,on=k=>S.flow===k&&strong();
+const fits=i=>!(STYLE_CLASH[S.style]||[]).includes(i);
 const openList=()=>{const room=S.pool.filter(i=>S.lv[i]).length<SLOTS;return S.pool.filter(i=>S.lv[i]?S.lv[i]<5:room&&fits(i))};
-// Ten skills per run: the hero's own, two he is known to work well with, enough of one of his kinds for a set of three, and surprises.
+// Seven skills per run: the hero's own, at least two more gold ones for either flow, something to fuse with, and the rest of what suits him.
 function openPool(hero,seed_){
- const [s,...near]=HEROES[hero].pool,R=seed(mix(seed_,61)),all=shuffled(Array.from({length:19},(_,i)=>i).filter(i=>i!==s&&!(CLASH[s]||[]).includes(i)),R),out=[s],add=i=>{if(i!==undefined&&!out.includes(i))out.push(i)};
- shuffled(near,R).slice(0,2).forEach(add);
- const k=TYPES[s][floor(R()*TYPES[s].length)];for(const i of all)if(out.filter(j=>isKind(j,k)).length<4&&isKind(i,k))add(i);
- add(all.find(i=>!out.includes(i)&&fusePair(i,s)));
+ const s=HEROES[hero].pool[0],all=shuffled(SUITS[hero],seed(mix(seed_,61))),out=[s],add=i=>{if(i!==undefined&&!out.includes(i))out.push(i)};
+ for(const k of FLOWS[hero])for(const i of all)if(isKind(i,k)&&out.filter(j=>goldIn(j,k,s)).length<3)add(i);
+ if(!out.some(i=>fusePair(i,s)))add(all.find(i=>fusePair(i,s)));
  for(const i of all)if(out.length<OPEN)add(i);
  return out
 }
-// Cards still missing for the awakening: the first skill at five, three skills of one kind.
-const toAwakeFrom=lv=>max(0,5-lv[primary()])+max(0,3-max(...Object.values(tally_(lv))));
-const toAwake=()=>toAwakeFrom(S.lv);
-const toAwakeWith=c=>{const lv=[...S.lv];lv[c]++;return toAwakeFrom(lv)};
-function newSet(before){
- const out=[];for(const k of KK)if(setOf(k)>before[k]&&(setOf(k)===2||setOf(k)===3)){if(k==='guard'&&setOf(k)===2){S.hpMax++;S.hp++}out.push([k,setOf(k)])}
- return out.sort((a,b)=>b[1]-a[1])
+// The six cells, on the card screen and in the pause sheet.
+function flowBar(el){
+ el.replaceChildren();if(!S.flow){el.hidden=true;return}el.hidden=false;
+ const n=lights(),q=KIND[S.flow],b=document.createElement('b'),w=document.createElement('span'),t=document.createElement('em');b.textContent=q.name;w.className='cells';
+ for(let i=0;i<FULL;i++){const c=document.createElement('i');c.className=(i<n?'on':'')+(i===STRONG-1?' mid':'')+(i===FULL-1?' end':'');w.append(c)}
+ t.textContent=n>=FULL?'★ 已覺醒':n>=STRONG?'再 '+(FULL-n)+' 格覺醒':'再 '+(STRONG-n)+' 格變強';el.style.setProperty('--k',q.col);el.append(b,w,t)
 }
-const setText=([k,n])=>KIND[k].name+' '+n+' 招：'+KIND[k][n>2?'three':'two'];
-function kindChip(k,text,hot){const e=document.createElement('i'),b=document.createElement('b');e.className='kind'+(hot?' hot':'');e.style.setProperty('--k',KIND[k].col);b.textContent=text;e.append(sign(KIND[k].sign),b);return e}
-function kindRow(c){
- const q=document.createElement('span'),sets=S.lv[c]?[]:TYPES[c].filter(k=>setOf(k)===1||setOf(k)===2);q.className='kinds';if(c===primary()){const e=document.createElement('i');e.className='kind own';e.textContent='★ 招牌招';q.append(e)}
- for(const k of TYPES[c])if(!sets.includes(k))q.append(kindChip(k,KIND[k].name));
- // A card that completes two or three of a kind says in words what that gives.
- for(const k of sets)q.append(kindChip(k,setText([k,setOf(k)+1]),true));return q
-}
-// Under the loadout: what the build adds up to so far.
-function kindBar(el){el.replaceChildren(...KK.filter(k=>setOf(k)).sort((a,b)=>setOf(b)-setOf(a)).slice(0,4).map(k=>kindChip(k,KIND[k].name.slice(0,2)+' '+setOf(k),setOf(k)>1)))}
 const ailing=e=>e.venom||e.chill>0||e.freeze>0||e.hold>0||e.lured>S.tick-3;
-// Everything the bonuses add to one hit.
-function kindAmp(e,echo,src){
- let k=1;if(echo&&setOf('ghost')>1)k*=1.2;if(src<19){if(setOf('area')>1&&isKind(src,'area'))k*=1.25;if(setOf('helper')>1&&isKind(src,'helper'))k*=1.3}
- if(setOf('ail')>1&&ailing(e))k*=1.2;return k
+// What the flow adds to one hit.
+function flowAmp(e,echo,src){
+ if(!strong())return 1;const k=S.flow;
+ return k==='ghost'?echo?1.2:1:k==='area'?isGold(src)?1.25:1:k==='helper'?isKind(src,'helper')?1.3:1:k==='ail'?ailing(e)?1.2:1:1
 }
-function kindKill(e){
- if(setOf('area')>2&&!e.pack?.dry&&++S.quake>=20&&S.tick>=(S.quakeAt||0)){S.quake=0;S.quakeAt=S.tick+60;S.queue.push({t:S.tick+1,k:'quake'})}
- if(setOf('ail')>2&&e.type!=='boss'&&ailing(e)){let n=0;for(const q of S.enemies)if(q!==e&&q.hp>0&&small(q)&&!(q.freeze>0)&&at(q,e)<30+q.r&&n<4){q.freeze=45;n++}if(n)halo(e.x,e.y,'#c8f4ff')}
-}
-const quick=()=>setOf('helper')>2?.6:1;
+function flowKill(e){if(on('area')&&!e.pack?.dry&&++S.quake>=20&&S.tick>=(S.quakeAt||0)){S.quake=0;S.quakeAt=S.tick+60;S.queue.push({t:S.tick+1,k:'quake'})}}
+const quick=()=>on('helper')?.6:1;
+// ----- Four numbers per hero, shown as cells on the hero page. A stat card adds one cell for the rest of the run.
+// Health is hearts; speed and attack are cells around 3; every dodge cell is one hit in ten.
+const heroStat=(h,i)=>HEROES[h].stat[i],cellOf=i=>heroStat(S.hero,i)+S.stats[i];
+const speedAt=n=>.85+.05*n,powerAt=n=>.4+.4*n;
+// Dodging is dealt out evenly instead of rolled: with 20 % it is exactly every fifth hit. Only where the count starts differs from run to run.
+function slipAway(){S.slip+=cellOf(3)/10;if(S.slip<1-1e-9)return false;S.slip-=1;return true}

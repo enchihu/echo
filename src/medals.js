@@ -44,7 +44,7 @@ const MEDALS=[
  ['think','好玩','我再想一下','選一張牌想了 30 秒','clock','pick',S=>performance.now()-(S.offerAt||performance.now())>30000],
  ['self','好玩','輸給自己','被頂樓的 Boss 打倒','king','die',S=>S.stage===TOP&&S.cause==='king'],
  ['ways','收集','花式倒下','被 5 種東西打倒過','skull','die',()=>count_('d-',5)()[0]>=5,count_('d-',5)],
- ['styles','收集','八種走法','8 種流派都通關過','cup','win',()=>count_('s-',8)()[0]>=8,count_('s-',8)],
+ ['styles','收集','樣樣都會','6 種流派都通關過','cup','win',()=>count_('f-',6)()[0]>=6,count_('f-',6)],
  ['all','收集','全員下班','18 個角色都通關','cup','win',()=>HK.every(k=>winOf(k).n),()=>[HK.filter(k=>winOf(k).n).length,HK.length]],
  ...HK.map(k=>['w-'+k,'角色通關',heroName(k),'用'+heroName(k)+'通關',k,'win',S=>S.hero===k])
 ].map(([id,group,name,how,icon,at,ok,count])=>({id,group,name,how,icon:id==='wake'?'crown':icon,at,ok,count}));
