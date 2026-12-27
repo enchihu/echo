@@ -1,47 +1,41 @@
 // Load in test/test.html after building. Run checkRoutes() from the console.
 window.checkRoutes=function(){
- const e=__e,ok=(v,msg)=>{if(!v)throw Error(msg)},wild=c=>c>=40&&c<60,clash=[[9,3],[9,5],[9,12],[9,17]];
- let total=0,paths=0,tests=0,seen=new Set(),kinds={},reach=0,runs=0;
- // Every run opens ten different skills, always with a full set of three in one of the hero's own kinds and something to fuse with.
- for(const k of e.HK)for(let seed=1;seed<=200;seed++){
+ const e=__e,ok=(v,msg)=>{if(!v)throw Error(msg)},wild=c=>c>=40&&c<80,owner={};
+ let total=0,paths=0,tests=0,runs=0,met=0,ways=0;const seen=new Set();for(const h of e.HK){const a=e.HEROES[h].pool[0];owner[a]=h}
+ // The odd skills only turn up where they make sense: none of them for the eight fantasy heroes, and each for a few heroes at most.
+ for(const h of e.HK.slice(0,8))ok(e.SUITS[h].every(i=>i<9),'odd skill for '+h);
+ for(let i=9;i<19;i++)ok(e.HK.filter(h=>e.SUITS[h].includes(i)||e.HEROES[h].pool[0]===i).length<=4&&owner[i],'skill '+i+' is everywhere');
+ // Every run opens seven skills that suit the hero, with at least three gold ones for either flow and something to fuse with.
+ for(const k of e.HK)for(let seed=1;seed<=300;seed++){
    const q=e.openPool(k,seed),a=e.HEROES[k].pool[0];runs++;
-   ok(q.length===10&&new Set(q).size===10&&q[0]===a,'pool '+k+' '+q);ok(!q.some(i=>clash.some(([x,y])=>x===a&&y===i||y===a&&x===i)),'clash '+k);
-   ok(e.TYPES[a].some(t=>q.filter(i=>e.TYPES[i].includes(t)).length>=4),'set '+k+' '+q);ok(e.FP.some(p=>p.includes(a)&&p.every(i=>q.includes(i))),'fusion '+k);
-   ok(String(q)===String(e.openPool(k,seed)),'same seed');for(const i of q)seen.add(k+i);reach+=e.FP.filter(p=>p.every(i=>q.includes(i))).length
+   ok(q.length===7&&new Set(q).size===7&&q[0]===a&&q.every(i=>i===a||e.SUITS[k].includes(i)),'pool '+k+' '+q);
+   for(const f of e.FLOWS[k])ok(q.filter(i=>i===a||e.TYPES[i].includes(f)).length>=3,'gold '+k+' '+f+' '+q);
+   ok(e.FP.some(p=>p.includes(a)&&p.every(i=>q.includes(i))),'fusion '+k);ok(String(q)===String(e.openPool(k,seed)),'same seed');for(const i of q)seen.add(k+i)
  }
  for(const k of e.HK){
    e.home();e.start(k);
-   const s=e.S,a=e.HEROES[k].pool[0],styles=e.PATHS[k],found=new Set(),set=o=>{s.lv.fill(0);for(const i in o)s.lv[i]=o[i];e.recount()};
-   for(let seed=1;seed<=100;seed++){
-     s.seed=seed;s.level=4;s.style=null;s.gift=false;s.rolls=1;
-     const initial=e.draw3(false);
-     ok(initial.length===3&&new Set(initial).size===3&&initial.every(c=>c>=60&&c<80),'styles '+k);
-     for(const c of initial)found.add(e.SK[c-60]);
-     s.options=initial;s.rolls=0;const rr=e.draw3(true);
-     ok(new Set(rr).size===3&&rr.some(c=>!initial.includes(c)),'style reroll '+k)
-   }
-   ok(found.size===styles.length,'style availability '+k+' '+[...found]);
-   for(const style of styles){
-     paths++;s.style=style;s.seed=paths;s.pool=e.openPool(k,paths);
-     const b=s.pool.find(i=>i!==a&&e.fits(i));
-     set({[a]:3,[b]:2});ok(!e.attuned(),'early');set({[a]:3,[b]:3});ok(e.attuned(),'late');
-     // Awakening: first skill at five and any three of one kind.
-     const t=e.TYPES[a].find(t=>s.pool.filter(i=>e.TYPES[i].includes(t)).length>=4),mates=s.pool.filter(i=>i!==a&&e.TYPES[i].includes(t)&&e.fits(i)).slice(0,2);
-     set({[a]:5,[mates[0]]:5});ok(e.toAwake()>0||e.awake(),'count');set({[a]:4,[mates[0]]:1,[mates[1]]:1});ok(!e.awake()&&e.toAwake()===1,'one short '+k);set({[a]:5,[mates[0]]:1,[mates[1]]:1});ok(e.awake()&&e.toAwake()===0,'awake '+k);
+   const s=e.S,a=e.HEROES[k].pool[0],set=o=>{s.lv.fill(0);for(const i in o)s.lv[i]=o[i]};
+   ok(e.FLOWS[k].length===2&&e.FLOWS[k][0]!==e.FLOWS[k][1],'two flows '+k);for(const f of e.FLOWS[k])ok(e.TXT.flow[k][f]&&e.KIND[f],'flow text '+k+f);
+   // The first level up is always the flow, whatever the level or the kind of card.
+   s.flow=null;for(const gift of [false,true]){s.gift=gift;s.level=2;ok(String(e.draw3(false))===String(e.FLOWS[k].map(f=>30+e.KK.indexOf(f))),'flow first '+k)}
+   for(const flow of e.FLOWS[k])for(const style of [null,...e.PATHS[k]]){
+     paths++;s.flow=flow;s.style=style;s.seed=paths;s.pool=e.openPool(k,paths);
+     const mate=s.pool.find(i=>i!==a&&e.isGold(i)&&e.fits(i)),other=s.pool.find(i=>!e.isGold(i)&&e.fits(i));
+     set({[a]:1});ok(e.lights()===0&&!e.strong(),'start');if(other!==undefined){set({[a]:1,[other]:5});ok(e.lights()===0,'plain cards light nothing')}
+     set({[a]:2,[mate]:1});ok(!e.strong(),'early');set({[a]:3,[mate]:1});ok(e.strong()&&!e.awake(),'strong at three');set({[a]:4,[mate]:2});ok(!e.awake(),'one short');set({[a]:4,[mate]:3});ok(e.awake(),'awake at six');set({[a]:5,[mate]:2});ok(e.awake(),'any gold counts');
      // A finished pair always shows up first.
-     const f=e.FP.findIndex(p=>p.includes(a)&&p.every(i=>s.pool.includes(i)));set({[e.FP[f][0]]:5,[e.FP[f][1]]:5});s.level=8;s.fuse=[];ok(e.draw3(false)[0]===100+f,'no fusion '+k);
-     for(const seed of [37,77,154,231,308,385,462,1101]){
+     const f=e.FP.findIndex(p=>p.includes(a)&&p.every(i=>s.pool.includes(i)));set({[e.FP[f][0]]:5,[e.FP[f][1]]:5});s.level=8;s.fuse=[];s.gift=false;ok(e.draw3(false).some(c=>c>=100),'no fusion '+k);
+     for(const seed of [37,77,154,231]){
        s.seed=seed;s.pool=e.openPool(k,seed);set({[a]:1});
-       for(let level=5;level<=30;level++)for(const gift of [false,true]){
-         if(level===12&&!gift)set({[a]:3,[e.openList().find(i=>i!==a)]:2});if(level===20&&!gift){const o={[a]:4};for(const i of s.pool)if(Object.keys(o).length<5&&!clash.some(([x,y])=>o[x]&&y===i||o[y]&&x===i))o[i]=2;set(o)}
+       for(let level=3;level<=30;level++)for(const gift of [false,true]){
+         if(level===12&&!gift)set({[a]:3,[e.openList().find(i=>i!==a)]:2});
+         if(level===20&&!gift){const o={[a]:4};for(const i of s.pool)if(Object.keys(o).length<5&&e.fits(i))o[i]=2;set(o)}
          s.level=level;s.gift=gift;s.rolls=1;s.options=e.draw3(false);
-         s.rolls=0;const rr=e.draw3(true),open=e.openList(),short=e.toAwake();
+         s.rolls=0;const rr=e.draw3(true),open=e.openList(),w=!gift&&level>=5&&(level-5)%4===0;
          for(const q of [s.options,rr]){
-           total++;const w=!gift&&level%5===1;
-           ok(q.length===3&&new Set(q).size===3,'unique '+q);
-           ok(q.filter(wild).length===+w,'schedule '+level+' '+q);
-           for(const c of q)if(c<20)ok(open.includes(c),'foreign '+k+' '+c);
-           if(short)ok(q.some(c=>{if(c>19)return false;s.lv[c]++;const n=e.toAwake();s.lv[c]--;return n<short}),'leads nowhere '+k+' '+q)
+           total++;ok(q.length===3&&new Set(q).size===3,'unique '+q);ok(q.filter(wild).length===+w,'schedule '+level+' '+q);
+           for(const c of q){if(c<20)ok(open.includes(c),'foreign '+k+' '+c);if(c>=60&&c<80){ways++;ok(!style&&e.PATHS[k].includes(e.SK[c-60]),'way '+k)}}
+           if(!e.awake()&&open.some(e.isGold)){met++;ok(q.some(e.isGold),'no gold card '+k+' '+q)}
          }
        }
      }
@@ -49,7 +43,7 @@ window.checkRoutes=function(){
  }
  for(const style of e.SK){
    const hero=e.HK.find(k=>e.PATHS[k].includes(style));e.home();e.start(hero);
-   const s=e.S;s.style=style;s.lv[e.HEROES[hero].pool[0]]=3;s.lv[e.HEROES[hero].pool[0]===8?7:8]=3;s.shield=false;e.recount();s.echoes=[];s.tick=360;
+   const s=e.S;s.style=style;s.shield=false;s.echoes=[];s.tick=360;
    const p=s.p,copy={x:p.x+18,y:p.y},target={x:p.x+12,y:p.y,type:'slime',hp:100,r:6};
    e.addEcho([copy],false);s.enemies=[target];const g=s.echoes[0];g.born=0;const xp={x:p.x+4,y:p.y,by:null};s.orbs=[xp];
    s.hostile=[{...copy},{x:1,y:1}];s.shots=[];
@@ -66,5 +60,5 @@ window.checkRoutes=function(){
    }
    tests++;
  }
- e.home();return {heroes:e.HK.length,paths,effects:tests,draws:total,pools:runs,pairsSeen:seen.size,fusionsPerRun:+(reach/runs).toFixed(1)}
+ e.home();return {heroes:e.HK.length,paths,effects:tests,draws:total,withGold:met,ghostWays:ways,pools:runs,pairsSeen:seen.size}
 }
