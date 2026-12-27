@@ -15,9 +15,9 @@ const boomR=e=>30+(e.stack?5*e.stack:0);
 function boomStep(t){
  const e=S.boss;if(S.stage!==TOP||S.over||S.backAt||!e||!(e.hp>0))return;
  const c=t-S.bossIn;
- if(c>=330&&(c-330)%660===0&&S.echoes.length){S.boom=t+140;message('躲進分身的圈！',2.2,true);sfx('warn')}
+ if(c>=330&&(c-330)%660===0&&S.echoes.length){S.boom=t+140;message('快進綠圈！',2.2,true);sfx('siren')}
  if(S.boom===t){
- const safe=S.echoes.some(q=>at(q,S.p)<boomR(q));S.boom=0;S.hostile=[];S.shake=9;S.flashAt=t;chirp(120,40,.4,.07,'sawtooth');
+ const safe=S.echoes.some(q=>at(q,S.p)<boomR(q));S.boom=0;S.hostile=[];S.shake=9;S.flashAt=t;sfx('detonate');
  if(safe)halo(S.p.x,S.p.y,'#7fffea');else hurt(null,'king')
  }
 }
@@ -30,7 +30,7 @@ function allBack(){
  const path=[];for(let i=0;i<PERIOD;i++){const a=k[floor(i/10)],z=k[floor(i/10)+1]||a,u=i%10/10;path.push({x:clamp(a[0]+(z[0]-a[0])*u,left+3,right-3),y:clamp(a[1]+(z[1]-a[1])*u,topY+6,bottom-3),dir:z[0]<a[0],moving:true})}
  const q=path[beat(S.tick)%PERIOD];S.echoes.push({...q,path,cool:floor(S.grng()*30),born:S.style==='timed'?S.tick-300+j*10:S.tick,mirror:false,stack:0});halo(q.x,q.y,'#7fffea')});
  if(S.lv[9]){const e=S.echoes.find(q=>q.stack);if(e){e.stack=12;S.echoes=[e]}}
- S.shake=10;slowmo(1.1,.25);buzz([30,40,30,40,60]);message(S.lv[9]?'練了整局，就等這一下！':'整局的你，都回來了！',2.6);sfx('clear');godStart(600)
+ S.shake=10;slowmo(1.1,.25);buzz([30,40,30,40,60]);message(S.lv[9]?'練了整局，就等這一下！':'一樓的我也趕上了！',2.6);sfx('return');godStart(600)
 }
 // Declared as functions: the title screen needs them before this file has run.
 function winOf(k){const q=obj(SAVE.wins[k]);return {n:count(q.n),t:count(q.t)}}
@@ -39,7 +39,7 @@ function clears(){return HK.reduce((n,k)=>n+winOf(k).n,0)}
 function triumph(){
  const q=S.grave||S.p;S.won=S.elapsed;S.score+=8000+S.hp*500+max(0,round((330-S.elapsed/60)*60));
  for(const e of S.enemies)burst(e.x,e.y,'#ffdf7f',8,60);S.hostile=[];S.summons=[];S.enemies=[];S.boss=null;S.inv=0;endGod();
- blast(q,60,'#ffdf7f');burst(q.x,q.y,'#ffdf7f',70,150);burst(q.x,q.y,'#ff6fc4',40,110);halo(q.x,q.y,'#ffffff');S.shake=0;buzz([40,50,40,50,90]);chirp(340,1420,.54,.06,'triangle');sfx('clear');
+ blast(q,60,'#ffdf7f');burst(q.x,q.y,'#ffdf7f',70,150);burst(q.x,q.y,'#ff6fc4',40,110);halo(q.x,q.y,'#ffffff');S.shake=0;buzz([40,50,40,50,90]);sfx('champion');
  $('message').style.opacity=0;resetInput();
  const old=winOf(S.hero),t=max(1,round(S.won/60));S.before=old.t;S.crowned=!old.n;
  SAVE.wins[S.hero]={n:old.n+1,t:old.t?min(old.t,t):t};SAVE.champ=S.hero;if(S.style)SAVE.tally['s-'+S.style]=1;persist();check('win');
@@ -54,12 +54,12 @@ function workLate(){
 }
 function overtime(){
  S.over=S.tick;S.boss=null;S.backAt=0;S.mult=1;setRule(null);S.hp=S.hpMax;S.hostile=[];S.summons=[];S.enemies=[];S.next=S.tick+60;rng=seed(mix(S.seed,3));S.inv=90;S.mendFill=0;
- S.echoes=S.lv[9]?S.echoes.slice(0,1):S.echoes.slice(-ghostCap());S.ghostAt=S.tick+gap();buzz([25,40,45]);message('加班開始！撐 3 分鐘就下班',2.6);burst(S.p.x,S.p.y,'#ffdf7f',30,90)
+ S.echoes=S.lv[9]?S.echoes.slice(0,1):S.echoes.slice(-ghostCap());S.ghostAt=S.tick+gap();buzz([25,40,45]);message('再撐 3 分鐘就下班',2.6);burst(S.p.x,S.p.y,'#ffdf7f',30,90)
 }
 function lateStep(t){
  const o=t-S.over;if(o%60===0)S.score+=100;if(o%3600===0&&o)message('還剩 '+(LATE-o/60)/60+' 分鐘',1.6);
  if(t>=S.next){const want=min(48,16+o/60*.25);if(S.enemies.length+S.summons.length<want)horde(3+floor(o/1500),true);S.next=t+max(22,round(46-o*.0025))}
  if(o%2100===1200)callBoss(S.plan.beasts[floor(o/2100)%4]);
  if(o%1800===900){const k=S.plan.all[floor(o/1800)%6];setRule(k);message(RULES[k][0]+'　'+RULES[k][2],2.4)}
- if(o===LATE*60){S.offWork=true;S.score+=20000;S.enemies=[];S.hostile=[];S.summons=[];S.boss=null;endGod();check('late');resetInput();bigWord('準時下班');scene2('triumph',2.4,()=>{mode='won';render();panel()})}
+ if(o===LATE*60){sfx('clockout');S.offWork=true;S.score+=20000;S.enemies=[];S.hostile=[];S.summons=[];S.boss=null;endGod();check('late');resetInput();bigWord('準時下班');scene2('triumph',2.4,()=>{mode='won';render();panel()})}
 }

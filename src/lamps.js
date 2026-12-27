@@ -26,7 +26,7 @@ function lampRound(){
  if(S.round===1)spots.splice(skip,1);else spots.push([162+R()*60,282+R()*60]);
  S.lamps=spots.map(([x,y])=>({x:round(x),y:round(y),until:0}));
  for(const l of S.lamps){halo(l.x,l.y,'#ffd45a');burst(l.x,l.y,'#ffd45a',10,40)}
- message(S.round===1?'燈只亮 '+(lampLife()/60)+' 秒，3 盞要同時亮':'5 盞同時亮，送你一個寶物',3);chirp(300,900,.25,.035,'triangle')
+ message(S.round===1?'燈只亮 '+(lampLife()/60)+' 秒，3 盞要同時亮':'同時點亮 5 盞，拿寶物',3);chirp(300,900,.25,.035,'triangle')
 }
 function lampStep(t){
  if(!S.big)return;
@@ -37,15 +37,15 @@ function lampStep(t){
  for(const l of S.lamps){
  if(l.done)continue;
  const me=at(l,p)<LAMP_R,gh=!me&&S.echoes.some(e=>at(l,e)<LAMP_R);
- if(me||gh){if(l.until<=t){halo(l.x,l.y-6,me?'#ffd45a':'#7fffea');burst(l.x,l.y-8,me?'#ffd45a':'#7fffea',14,46);const n=S.lamps.filter(q=>q.until>t).length;chirp(520+130*n,1040+260*n,.2,.045,'triangle');pullXP(l,120);if(me)buzz(12)}l.until=t+(l.life=lampLife());l.ghost=gh}
- else if(l.until===t)chirp(300,120,.2,.03,'triangle');
+ if(me||gh){if(l.until<=t){halo(l.x,l.y-6,me?'#ffd45a':'#7fffea');burst(l.x,l.y-8,me?'#ffd45a':'#7fffea',14,46);const n=S.lamps.filter(q=>q.until>t).length;sfx('light',n);pullXP(l,120);if(me)buzz(12)}l.until=t+(l.life=lampLife());l.ghost=gh}
+ else if(l.until===t)sfx('dim');
  if(l.until>t)lit++
  }
  if(S.lamps.length&&lit===S.lamps.length&&!S.lamps[0].done){
  for(const l of S.lamps){l.done=true;blast({x:l.x,y:l.y},40,'#ffd45a');burst(l.x,l.y-8,'#ffe48a',26,80)}
- pullXP(p,999);S.score+=1000*S.round;buzz([25,40,45]);S.shake=max(S.shake,5);sfx('clear');
+ pullXP(p,999);S.score+=1000*S.round;buzz([25,40,45]);S.shake=max(S.shake,5);sfx('lit');
  if(S.round===1){const q=nearestTo(p,S.lamps),d=at(q,p)||1,b=S.b;S.chest={x:clamp(q.x+(q.x-p.x)/d*34,b.l+12,b.r-12),y:clamp(q.y+(q.y-p.y)/d*34+(d<2?34:0),b.t+16,b.b-12),at:t};if(at(S.chest,p)<30)S.chest.y+=S.chest.y<S.h/2?40:-40;S.lampAt=t+150;message('燈全亮了！寶箱出現',2)}
- else{check('lamp');S.seal={x:S.w/2,y:S.h/2,n:0};message('拿到寶物！想快點打 Boss，去踩中間',3);S.prize.push('relic')}
+ else{check('lamp');S.seal={x:S.w/2,y:S.h/2,n:0};message('站上中央印記，提早開打',3);S.prize.push('relic')}
  }
  if(t%20===0)S.enemies=S.enemies.filter(e=>{
  if(e.type==='boss'||e.type==='foe'||inView(e,40))return true;
@@ -56,12 +56,12 @@ function lampStep(t){
 // Both rounds done early: standing on the seal in the middle calls the boss at once, for extra points.
 function sealStep(t){
  const q=S.seal;if(!q||t>=S.callT)return;
- if(at(q,S.p)<16){if(++q.n%10===0)chirp(300+q.n*9,500+q.n*9,.08,.025,'triangle');if(q.n>=45){S.score+=1500+20*(S.callT-t);S.callT=t+1;S.seal=null;message('提早開打！分數加成',1.6)}}else q.n=max(0,q.n-2)
+ if(at(q,S.p)<16){if(++q.n%10===0)chirp(300+q.n*9,500+q.n*9,.08,.025,'triangle');if(q.n>=45){S.score+=1500+20*(S.callT-t);S.callT=t+1;S.seal=null;message('提早開打，加分！',1.6)}}else q.n=max(0,q.n-2)
 }
 function chestStep(t){
  sealStep(t);
  const q=S.chest;if(q){q.x=clamp(q.x,S.b.l+8,S.b.r-8);q.y=clamp(q.y,S.b.t+12,S.b.b-8)}if(!q||t-q.at<30||at(q,S.p)>15)return;
- S.chest=null;S.free++;S.score+=500;halo(q.x,q.y,'#ffd45a');burst(q.x,q.y,'#ffd45a',40,110);sfx('big');buzz(30)
+ S.chest=null;S.free++;S.score+=500;halo(q.x,q.y,'#ffd45a');burst(q.x,q.y,'#ffd45a',40,110);sfx('treasure');buzz(30)
 }
 // A route walked anywhere on the map, moved into one screen in one piece (and shrunk if it is longer than the room), never flattened on a wall.
 function refit(a,cx,cy){
@@ -84,32 +84,36 @@ function closeRoom(){
  for(const b of S.bags)if(b.point)fit(b.to);
  [S.p,S.decoy,S.sweep,S.chest].forEach(fit);
  S.big=false;S.w=192;S.h=336;S.cam={x:0,y:0};S.lamps=[];S.lampAt=0;S.seal=null;S.b=roomBounds();
- S.shake=10;S.shut=S.tick;sfx('door');buzz([30,30,30])
+ S.shake=10;S.shut=S.tick;sfx('gate');buzz([30,30,30])
 }
 const chestArt=['.kkkkkkkkkk.','kyyyyyyyyyyk','kyoooooooyyk','kooooooooook','kkkkkwwkkkkk','kddddwwddddk','kdoodkkdoodk','kddddddddddk','kkkkkkkkkkkk'],chestMap={k:'#2a1022',y:'#ffe48a',o:'#e09a3c',d:'#8a4a2c',w:'#fff6c4'};
 // Placeholder art, on the list for Codex: lamp post, flames, chest, edge arrows.
 function drawLamps(){
  const t=S.tick;
  for(const l of S.lamps){
- const x=l.x,y=l.y,on=l.done||l.until>t,left_=l.done?1:clamp((l.until-t)/(l.life||LAMP_LIFE),0,1),low=!l.done&&on&&left_<.25&&t%14<7;
+ const x=l.x,y=l.y,on=l.done||l.until>t,left_=l.done?1:clamp((l.until-t)/(l.life||LAMP_LIFE),0,1),low=!calm.matches&&!l.done&&on&&left_<.25&&t%14<7;
  oval(g,x,y+8,11,4,'#0b102688');ring(g,x,y+6,LAMP_R,on?(l.ghost&&!l.done?'#2f8f93':'#a8802f'):'#4a5880');
  box(g,x-5,y+5,11,4,'#0d1330');box(g,x-4,y+5,9,3,'#56648f');box(g,x-2,y-3,5,8,'#0d1330');box(g,x-1,y-3,3,8,'#7686b3');box(g,x-6,y-7,13,5,'#0d1330');box(g,x-5,y-6,11,3,on?'#ffcf70':'#56648f');
  if(on&&!low){const col=l.ghost&&!l.done?['#14cedc','#69ffe4','#20fce96a']:['#ff9e35','#ffe48a','#ffc55470'];glow(g,x,y-10,30,col[2]);for(let i=-4;i<=4;i++){const u=round((5-abs(i))*(1.9+.58*sin(t*.13+1.5*i)));box(g,x+i,y-7-u,1,u+1,col[0]);box(g,x+i,y-7-u*.6,1,u*.6+1,col[1]);if(abs(i)<3)box(g,x+i,y-7-u*.3,1,u*.3+1,'#fffbe8')}}
  else if(!on)box(g,x-1,y-9+round(sin(t*.08)),2,2,t%50<25?'#8fa2d6':'#5d6d9c');
+ const trim=l.done?'#fff3b2':on?(l.ghost?'#69ffe4':'#ffd45a'):'#7787ae';
+ for(let d of [-1,1]){pixelLine(g,x+d*6,y-7,x+d*4,y-13,trim);box(g,x+d*5,y+5,2,3,trim)}
+ if(l.done){rawStamp(g,crown,crownMap,x-4,y-22);ring(g,x,y-10,9,'#ffeeaa')}
+ else if(l.ghost&&on)spark(g,x,y-18,3,'#94fff2');
  if(on&&!l.done){box(g,x-9,y+14,19,3,'#0b1026');box(g,x-8,y+15,17*left_,1,l.ghost?'#69ffe4':'#ffd45a')}
  }
- if(S.seal){const z=S.seal,u=z.n/45;for(let i=0;i<3;i++)ring(g,z.x,z.y,16-i*5,i?'#b8863c':'#ffd45a');glow(g,z.x,z.y,24,'#ffd45a66');stamp(g,skull,{k:'#ffd45a',w:'#fff6c4'},z.x-3,z.y-4);if(u)box(g,z.x-14,z.y+20,28*u,3,'#ffd45a')}
- const q=S.chest;if(q){const h=min(1,(t-q.at)/16),y=q.y-round(sin(h*PI)*14);glow(g,q.x,q.y,26,'#ffd45a88');oval(g,q.x,q.y+6,7,2,'#0b1026');stamp(g,chestArt,chestMap,q.x-6,y-4);if(t%40<20)spark(g,q.x+6,y-6,2,'#fff6c4')}
+ if(S.seal){const z=S.seal,u=z.n/45;for(let i=0;i<3;i++)ring(g,z.x,z.y,16-i*5,i?'#b8863c':'#ffd45a');glow(g,z.x,z.y,24,'#ffd45a66');for(let i=0;i<12;i++){let a=i*TAU/12+t*.02;spark(g,z.x+18*cos(a),z.y+18*sin(a),2,i<u*12?'#fff7c7':'#c48349')}stamp(g,skull,{k:'#ffd45a',w:'#fff6c4'},z.x-3,z.y-4);if(u)box(g,z.x-14,z.y+20,28*u,3,'#ffd45a')}
+ const q=S.chest;if(q){const h=min(1,(t-q.at)/16),y=q.y-round(sin(h*PI)*14);glow(g,q.x,q.y,26,'#ffd45a88');oval(g,q.x,q.y+6,7,2,'#0b1026');stamp(g,chestArt,chestMap,q.x-6,y-4);box(g,q.x-2,y,4,3,'#fff3a8');if(at(q,S.p)<36){box(g,q.x-5,y-5,10,4,'#331832');box(g,q.x-5,y-7,10,2,'#ffb643');spark(g,q.x,y-6,4,'#fff6c2')}if(t%40<20)spark(g,q.x+6,y-6,2,'#fff6c4')}
 }
 // Screen space: lamp count under the top bar, arrows for whatever is off screen.
 function lampHud(){
- if(S.shut&&S.tick-S.shut<26){const u=(1-(S.tick-S.shut)/26)**2;for(const [x,y,w,h] of [[9,24,174*1,90*u],[9,312-90*u,174,90*u],[0,24,60*u,288],[192-60*u,24,60*u,288]])box(g,x,y,w,h,'#070b1cd9')}
+ if(S.shut&&S.tick-S.shut<26){const u=(1-(S.tick-S.shut)/26)**2;for(const [x,y,w,h] of [[9,24,174*1,90*u],[9,312-90*u,174,90*u],[0,24,60*u,288],[192-60*u,24,60*u,288]]){box(g,x,y,w,h,'#070b1cd9');box(g,x,y,w,2,'#665377');box(g,x,y,2,h,'#665377')}}
  if(!S.big)return;const t=S.tick,n=S.lamps.length;
  if(n&&!S.lamps[0].done){const w=n*13+7;box(g,96-w/2,26,w,15,'#0b1026d9');S.lamps.forEach((l,i)=>{const x=96-w/2+9+i*13,on=l.until>t;oval(g,x,35,3,3,on?(l.ghost?'#14cedc':'#ff9e35'):'#39456e');if(on){box(g,x-1,30,3,4,l.ghost?'#69ffe4':'#ffe48a');box(g,x,34,1,2,'#fffbe8')}})}
  const arrow=(q,col,big)=>{
  const x=q.x-round(S.cam.x),y=q.y-round(S.cam.y);if(x>4&&x<188&&y>28&&y<308)return;
  const a=Math.atan2(y-168,x-96),k=min(82/max(.001,abs(cos(a))),124/max(.001,abs(sin(a)))),X=96+cos(a)*k,Y=168+sin(a)*k;
- if(!big){oval(g,X,Y,2,2,'#0b1026');box(g,X-1,Y-1,2,2,col);return}
+ if(big>1)spark(g,X,Y,5,'#fff5ba');if(!big){oval(g,X,Y,2,2,'#0b1026');box(g,X-1,Y-1,2,2,col);return}
  const o=big>1?round(sin(t*.15)*2):0,dot=(u,v,c)=>box(g,X+cos(a)*(u+o)-sin(a)*v,Y+sin(a)*(u+o)+cos(a)*v,1,1,c);
  // A slim dart with a notched tail, so the direction reads at a glance.
  for(const [c,z] of [['#0b1026',1.6],[col,0]])for(let u=-6-z;u<=6+z;u+=.5){const w=(6-u)*.36+z,cut=u<-3?(-3-u)*1.2-z:0;for(let v=0;v<=w;v+=.5)if(v>=cut){dot(u,v,c);dot(u,-v,c)}}
@@ -117,4 +121,17 @@ function lampHud(){
  for(const e of S.echoes)arrow(e,'#69ffe4',0);
  for(const l of S.lamps)if(!l.done)arrow(l,l.until>t?(l.ghost?'#2f9ea6':'#a8802f'):'#ffd45a',l.until>t?1:2);
  if(S.seal)arrow(S.seal,'#ffd45a',2);if(S.chest)arrow(S.chest,'#ffffff',2)
+}
+function gardens(){
+ for(let i=0;i<4;i++){
+  let x=i%2*192+96,y=floor(i/2)*312+155,c=['#85eeba','#ff91be','#fbcd71','#8ed5ff'][i];
+  g.save();g.globalAlpha=.24;ring(g,x,y,60,c);ring(g,x,y,64,c);
+  for(let j=0;j<8;j++){
+   const a=j*PI/4,b=x+50*cos(a),d=y+50*sin(a);
+   if(i===0){for(let u=-1;u<=1;u++)pixelLine(g,b,d,b+u*5,d-8,c,2)}
+   if(i===1){for(let l=0;l<5;l++)oval(g,b+4*cos(l*TAU/5),d+4*sin(l*TAU/5),2,2,c)}
+   if(i===2){for(let l=0;l<3;l++)pixelLine(g,b-6,d+l*3,b+6,d+l*3,c)}
+   if(i===3)spark(g,b,d,6,c)
+  }g.restore()
+ }
 }

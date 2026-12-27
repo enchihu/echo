@@ -25,14 +25,14 @@ const setMusic=()=>{
 };
 function syncScore(){
  if(!song||!audio)return;
- let name=SAVE.opt.mute||SAVE.opt.music===false||document.hidden?'off':mode==='home'?'home':mode==='clear'||mode==='won'||mode==='lost'?'door':S?.boss&&S.boss.hp>0?'boss':S?.over||S?.stage===4?'endless':'fight';
+ let name=SAVE.opt.mute||SAVE.opt.music===false||document.hidden?'off':mode==='home'?'home':mode==='clear'||mode==='won'||mode==='lost'?'door':S?.stage===4&&!S.over?(S.boss?.hp>0?'duel':'roof'):S?.boss&&S.boss.hp>0?'boss':S?.over?'endless':'fight';
  const now=audio.currentTime,soft=mode==='pause'||mode==='level'||mode==='fx'&&fx?.kind==='level';
  if(cue===name&&soft===silence)return;
  silence=soft;
  if(cue!==name){
    if(track){const old=track;old.a.gain.cancelScheduledValues(now);old.a.gain.setTargetAtTime(.0001,now,.08);old.s.stop(now+.55);track=null}
    cue=name;if(name==='off')return;
-   const [begin,end,speed,cut,v]={home:[0,30,.83,1550,.36],door:[0,10,.88,2200,.39],fight:[10,40,1,7300,.36],boss:[40,60,1.06,9300,.45],endless:[15,40,1.17,7600,.43]}[name];
+   const [begin,end,speed,cut,v]={roof:[60,92,1,9000,.37],duel:[60,92,1.13,11000,.43],home:[0,30,.83,1550,.36],door:[0,10,.88,2200,.39],fight:[10,40,1,7300,.36],boss:[40,60,1.06,9300,.45],endless:[15,40,1.17,7600,.43]}[name];
    const s=audio.createBufferSource(),a=audio.createGain(),filter=audio.createBiquadFilter();
    filter.type='lowpass';filter.frequency.value=cut;s.buffer=song;s.loop=true;s.playbackRate.value=speed;
    s.loopStart=begin+.01;s.loopEnd=min(song.duration-.025,end-.02);s.connect(filter);filter.connect(a);a.connect(bus);a.gain.value=.0001;
@@ -56,10 +56,26 @@ function voice(f,end,d,vol,wave='sine',delay=0){
 function sfx(id,k=0){
  if(!audioOn||!canHear())return;const n=audio.currentTime;
  if(n<(sounds[id]||0))return;
- sounds[id]=n+({hit:.095,crit:.14,kill:.1,orb:.09,helper:.15,shot:.082,explosion:.15,arc:.14,slash:.14,stack:.3,cat:.45}[id]||.065);
+ sounds[id]=n+({streak:.145,dim:.2,hit:.095,crit:.14,kill:.1,orb:.09,helper:.15,shot:.082,explosion:.15,arc:.14,slash:.14,stack:.3,cat:.45}[id]||.065);
  const ping=(f,d=.18,v=.068,t=0)=>{voice(f*1.016,f,d,v,'sine',t);voice(f*2.02,f*2,d*.55,v*.25,'sine',t)};
  const air=(a,b,v=.11,d=.17)=>voice(a,b,d,v,'noise'),hit=(a=160,b=45,v=.14,d=.2)=>voice(a,b,d,v,'triangle');
  switch(id){
+ case 'awake':air(380,7600,.13,.36);hit(176,42,.21,.53);ping(1260,.6,.084,.095);ping(2530,.4,.03,.18);break;
+ case 'streak':ping(590+min(56,k)*7,.092,.022);break;
+ case 'collapse':air(2700,130,.17,.4);hit(172,37,.24,.56);break;
+ case 'siren':for(let i=0;i<3;i++)voice(320,640,.29,.053,'triangle',i*.51);break;
+ case 'detonate':air(5500,55,.24,.44);hit(115,28,.26,.65);break;
+ case 'return':air(160,6400,.19,.43);for(let i=0;i<6;i++)voice(380+i*57,1260,.49,.036,'sine',i*.067);break;
+ case 'champion':hit(206,68,.14,.5);[523,659,784,1047].forEach((v,i)=>ping(v,.95,.073,i*.1));break;
+ case 'clockout':ping(880,.3,.06);ping(660,.65,.062,.21);air(700,100,.052,.2);break;
+ case 'life':hit(345,160,.082,.09);voice(490,1020,.2,.065,'sine',.11);break;
+ case 'award':ping(1290,.28,.063);ping(1950,.45,.042,.094);break;
+ case 'light':ping(610*2**(k/8),.28,.046);air(890,2200,.046,.1);break;
+ case 'dim':voice(630,211,.21,.031);break;
+ case 'lit':air(770,3400,.075,.3);ping(1150,.64);ping(2300,.4,.036,.14);break;
+ case 'treasure':hit(174,70,.12,.13);for(let j=0;j<4;j++)ping(1380+j*127,.22,.038,j*.04);break;
+ case 'gate':hit(97,26,.28,.37);air(1500,110,.16,.32);break;
+
  case 'echo':air(550,5500,.099,.29);voice(460,934,.26,.045);ping(1174,.43,.066,.055);ping(1174,.45,.032,.205);break;
  case 'orb':ping(1140,.085,.026);break;
  case 'helper':ping(1690,.15,.023);ping(2220,.08,.014,.03);break;

@@ -91,3 +91,42 @@ function terrain(){
  g.globalAlpha=.4;g.drawImage(layer,9,34);g.globalAlpha=1;
  if(S.stage>2||id==='feast')for(let i=0;i<12;i++)box(g,13+i*14,283-(S.tick*.23+39*i)%230,1,1,tint)
 }
+
+// Rooftop skyline and tiled ridge. Render the static layers once.
+function skyline(t){
+ const sky=bake('midnight-v1',174,268,c=>{
+  const b=(x,y,w,h,col)=>box(c,x,y,w,h,col);
+  b(0,0,174,268,grad(c,0,100,[[0,'#111337'],[.58,'#504382'],[1,'#182048']]));
+  for(let i=0;i<55;i++)b((i*53)%174,i*i%64,1,1,'#aacaff');
+  rawOval(c,133,27,19,19,'#ffb487');rawOval(c,133,26,18,18,'#ffebbe');
+  for(let j=0;j<3;j++)b(105+j*7,24+j*7,31,2,'#ffc194');
+  for(let i=0;i<19;i++){
+   const x=i*10-4,y=41+i*i%21;b(x,y,9,50,'#131738');b(x+1,y-3,6,4,'#20204c');
+   if(i%3===1)b(x+5,y-13,1,14,'#0e1637');
+   for(let h=0;h<6;h++)if((h+i)%3)b(x+2+(i+h)%2*4,y+3+h*5,2,2,i%2?'#ab6793':'#6783bb')
+  }
+  for(let i=0;i<27;i++){
+   const y=66+i*8;b(0,y,174,8,i%2?'#16244a':'#142042');b(0,y,174,1,'#30426a');
+   for(let j=0;j<15;j++){const x=j*13+i%2*6;b(x,y+1,2,7,'#0b1736');b(x+2,y+1,1,7,'#253760')}
+  }
+  for(const x of [4,32,141,169]){b(x-2,57,5,18,'#100f2a');b(x-3,57,7,2,'#9976ad');b(x-1,60,3,5,'#ffc373')}
+  b(0,66,174,4,'#13152e');b(0,66,174,1,'#ca80ac');
+  for(let r of [39,42,56])ring(c,87,135,r,'#3e4573');
+  for(let j=0;j<8;j++)spark(c,87+49*cos(j*PI/4),135+49*sin(j*PI/4),3,'#8274a2')
+ });g.drawImage(sky,9,34);
+ for(let j=0;j<15;j++){let x=11+(j*51+t*17)%168,y=39+(j*23+t*12)%250;box(g,x,y,3,1,'#fca6c581')}
+}
+function coronation(u){
+ const v=clamp(u*3,0,1),y=176-round(14*v);
+ g.save();g.globalAlpha=.82*v;box(g,9,34,174,268,'#08102a');g.globalAlpha=v;
+ for(let i=0;i<52;i++){
+  const a=i*2.4,h=(u*156+i*19)%127;box(g,96+cos(a)*h,y+sin(a)*h*.85,2,3,['#f58ac2','#ffe08f','#74ffef','#fffbe4'][i%4])
+ }
+ for(let d of [-1,1]){
+  for(let j=0;j<13;j++){let a=j*.16-1.37,x=96+cos(a)*d*56,Y=y+sin(a)*56;pixelLine(g,x,Y,x+d*(6+j%2*4),Y-7,'#eca24a',3);pixelLine(g,x,Y,x+d*6,Y-7,'#ffed9f')}
+  hero(g,96+d*29,y+18,1,true,u*4,d>0,true)
+ }
+ oval(g,96,y+21,27,4,'#886030');oval(g,96,y+20,25,3,'#fff7b4');
+ hero(g,96,y+18,2,false,u*3,false,false);rawStamp(g,crown,crownMap,83,y-49+round(3*sin(u*8)),3);
+ spark(g,95,y-55,4,'#fff9b4');g.restore()
+}

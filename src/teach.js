@@ -11,13 +11,13 @@ function holdTick(now,dt){
  const far=input?hypot(input.x-input.ox,input.y-input.oy):0,go=far>4||keys.size>0;
  // The hero may walk around, but no clock runs and nothing comes.
  for(h.acc=(h.acc||0)+dt;h.acc>=1/60;h.acc-=1/60){steer(p,0);if(go&&p.moving)h.walked++}
- teachSay(h.taps>1&&!go?'按著不要放，拖一下':fixedStick?'推這顆走走看':'按住畫面，拖拖看');
- const el=$('shout'),nag=!h.taps&&now-h.at>4500;el.hidden=!nag;if(nag){el.textContent='我不會自己走啦';el.className='';el.style.left=p.x/192*100+'%';el.style.top=(p.y-19)/352*100+'%'}
+ teachSay(h.taps>1&&!go?'按著不要放，拖一下':fixedStick?'拖曳搖桿移動':'按住拖曳就能走');
+ const el=$('shout'),nag=!h.taps&&now-h.at>4500;el.hidden=!nag;if(nag){el.textContent='帶我走兩步？';el.className='';el.style.left=p.x/192*100+'%';el.style.top=(p.y-19)/352*100+'%'}
  render();if(!input)teach(now);
  if(h.walked>=30){
  held=null;S.hold=false;teachSay("");el.hidden=true;stickSeen=true;try{localStorage.setItem('echo.stick','1')}catch{}
  // The simulation starts from its usual spot in time; only the hero stands somewhere else.
- message('會走了！攻擊會自動打',1.7);chirp(700,1500,.14,.03,'triangle')}
+ message('你走位，我來打',1.7);chirp(700,1500,.14,.03,'triangle')}
 }
 function teach(now){
  const u=now/1000%3.2,a=u<.5?0:min(1,(u-.5)/.35),turn=floor(now/3200)%4*PI/2,x=STICK.x,y=STICK.y,X=x+cos(turn)*14*a,Y=y+sin(turn)*14*a;

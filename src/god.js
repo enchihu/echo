@@ -14,10 +14,10 @@ function godStart(len=0){
  if(k==='night'){S.hide=S.god;S.decoy=origin(p)}
  if(k==='cat')for(let i=0;i<12;i++)S.cats.push({x:20+i*13,y:46+(i%2)*240,cool:i*3,tmp:true});
  if(S.hero==='gacha'&&k!=='basic')skin=k;
- S.shout={text:TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);sfx('big');chirp(420,1680,.4,.045,'triangle');buzz([15,20,30]);if(!len)slowmo(.3,.35)
+ S.shout={text:TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);sfx(k==='basic'?'big':'awake');buzz([15,20,30]);if(!len)slowmo(.3,.35)
 }
 function endGod(){
- if(!(S.god>0)&&!S.gq)return;const q=S.gq;S.god=0;S.gq=null;if(!q)return;skin=S.hero;
+ if(!(S.god>0)&&!S.gq)return;const q=S.gq;if(q&&mode==='run'&&q.k!=='basic')sfx('collapse');S.god=0;S.gq=null;if(!q)return;skin=S.hero;
  // An awakened moment ends with a clean room: everything that came for the show goes with it.
  if(q.k!=='basic'&&mode==='run'){S.summons=S.summons.filter(z=>z.pack!==DRY);let n=0;for(const e of S.enemies)if(e.pack===DRY&&e.hp>0){n++;damage(e,9999,false,primary())}if(n){blast(S.p,96,'#ffd45a');S.shake=max(S.shake,6)}}
  const n=S.kills-q.k0;
@@ -79,18 +79,65 @@ function drawGod(t){
  if(k==='drill'){const w=(S.b.r-S.b.l)/4,v=S.tick-q.at;if(q.rep)for(let i=0;i<4;i++){g.globalAlpha=i===q.c?.42*(1-v/20):.08;box(g,S.b.l+i*w+1,cy+34,w-2,268,['#ff5a7a','#ffd45a','#7dffb0','#6cd9ff'][i]);g.globalAlpha=1}}
  if(k==='shy'){g.globalAlpha=.16;oval(g,p.x,p.y,round(q.r/4)*4,round(q.r/4)*4,'#b8c4ff');g.globalAlpha=1;ring(g,p.x,p.y,round(q.r),'#dbe4ff')}
  if(k==='sub')for(const e of S.echoes)ring(g,e.x,e.y,11,'#6cc0ff');
- if(k==='archer'&&S.tick%8<4){const c=cos(q.a),s=sin(q.a);pixelLine(g,p.x,p.y,p.x+c*24,p.y+s*24,'#ffe48a',2)}
+ auraArt(q,t);
+ if(k==='archer'&&(calm.matches||S.tick%8<4)){const c=cos(q.a),s=sin(q.a);pixelLine(g,p.x,p.y,p.x+c*24,p.y+s*24,'#ffe48a',2)}
 }
 // Screen space: how many so far, and how long it lasts.
 function godHud(){
  if(S.flashAt!==undefined){const v=S.tick-S.flashAt;if(v>=0&&v<14&&!calm.matches){g.globalAlpha=.5*(1-v/14);box(g,0,24,192,288,'#fff6d8');g.globalAlpha=1}}
- if(!(S.god>0)||!S.gq)return;const n=S.kills-S.gq.k0,s=String(n),z=n>99?3:n>29?3:2,w=s.length*6*z;
+ if(!(S.god>0)||!S.gq)return;const n=S.kills-S.gq.k0,s=String(n),z=n>99?4:n>29?3:2,w=s.length*6*z;
  for(let i=0;i<4;i++){g.globalAlpha=.3+.12*sin(S.tick*.2);box(g,9+i,34+i,174-i*2,1,'#ffd45a');box(g,9+i,301-i,174-i*2,1,'#ffd45a');box(g,9+i,34+i,1,268-i*2,'#ffd45a');box(g,182-i,34+i,1,268-i*2,'#ffd45a');g.globalAlpha=1}
- if(n){for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1],[1,2]])num(g,s,96-w/2+x,40+y,'#2a1030',z);num(g,s,96-w/2,40,S.tick%8<4?'#fff6c4':'#ffd45a',z)}
+ if(n>=30)for(const side of [-1,1])for(let j=0;j<(n>=100?3:1);j++)spark(g,96+side*(w/2+7+j*5),46+j*3,3,j?'#ff9474':'#ffe19f');
+ if(n){for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1],[1,2]])num(g,s,96-w/2+x,40+y,'#2a1030',z);num(g,s,96-w/2,40,(!calm.matches&&S.tick%8<4)?'#fff6c4':'#ffd45a',z)}
  box(g,60,30,72,4,'#0b1026');box(g,61,31,70*S.god/S.godLen,2,'#ffd45a')
 }
 // Gauge in the bottom right corner: a star that fills up.
 function furyHud(){
  if(S.stage<2)return;const own=awake(),on=S.god>0,v=on?S.god/S.godLen:clamp(S.fury/godNeed(),0,1),wait=!on&&S.tick<S.godAt,col=own?'#ffd45a':'#8fe9ff';
- box(g,150,331,38,17,'#141c40');spark(g,158,339,on||v>.95?5:4,wait?'#4a5680':on&&S.tick%8<4?'#ffffff':col);box(g,166,337,20,5,'#2d3957');box(g,166,337,20*v,5,wait?'#5d6d9c':col);box(g,166,337,20*v,1,'#ffffff')
+ box(g,150,331,38,17,'#141c40');if(v>.90)glow(g,158,339,13,own?'#ffd45a80':'#8fe9ff88');for(let i=0;i<4;i++)box(g,166+5*i,344,4,1,v>i/4?col:'#3d456d');spark(g,158,339,on||v>.95?5:4,wait?'#4a5680':on&&!calm.matches&&S.tick%8<4?'#ffffff':col);box(g,166,337,20,5,'#2d3957');box(g,166,337,20*v,5,wait?'#5d6d9c':col);box(g,166,337,20*v,1,'#ffffff')
+}
+
+// World-space ornament. All radii come from godStep. No simulation random draws.
+function auraArt(q,t){
+ const p=S.p,k=q.k,x=p.x,y=p.y,r=q.r,age=S.tick-q.from;
+ const gold='#ffce59',mint='#7efbeb',pink='#ff7bae',ice='#a2cdff',white='#fff6d7';
+ const L=(a,b,c,d,f,w)=>pixelLine(g,a,b,c,d,f,w),B=(a,b,w,h,c)=>box(g,a,b,w,h,c);
+ const orbit=(z,R,n,turn,draw)=>{for(let i=0;i<n;i++){let a=turn+i*TAU/n;draw(z.x+R*cos(a),z.y+R*sin(a),a,i)}};
+ const rim=(z,R,c,n=12)=>{if(R<2)return;ring(g,z.x,z.y,round(R),c+'91');orbit(z,R,n,t*.5,(a,b,A,i)=>{L(a,b,a-4*cos(A),b-4*sin(A),c);if(!(i%3))spark(g,a,b,2,white)})};
+ const chevron=(a,b,A,c)=>{for(let s of [-1,1])L(a,b,a-5*cos(A+s*.72),b-5*sin(A+s*.72),c,2)};
+ if(k==='basic'){rim(p,30,gold,6);return}
+ if(S.hero==='gacha'&&age<65){
+  const u=age/65;orbit(p,12+u*52,8,u*PI,(a,b,A,i)=>{B(a-5,b-7,11,15,gold);B(a-4,b-6,9,13,'#612567');g.drawImage(icons[(i+floor(age/5))%19].canvas,round(a)-4,round(b)-4,9,9)});
+  spark(g,x,y-21,round(8*(1-u)),white)
+ }
+ switch(k){
+ case 'blade':rim(p,r,gold);orbit(p,r,3,t*11,(a,b,A)=>{
+  let c=a-18*cos(A),d=b-18*sin(A);L(c,d,a,b,'#d85d34',4);L(c,d,a,b,white,2);L(c-4*sin(A),d+4*cos(A),c+4*sin(A),d-4*cos(A),gold,2)
+ });break;
+ case 'archer':{
+  let c=cos(q.a),s=sin(q.a);for(let i=-90;i<=90;i+=15){let v=-55+(S.tick%24)*2;chevron(x+v*c-s*i,y+v*s+c*i,q.a,'#8ffde5a8')}
+  for(const b of S.shots)if(b.src===1&&b.big){L(b.x,b.y,b.x-b.vx*3,b.y-b.vy*3,'#ffdb72');chevron(b.x,b.y,Math.atan2(b.vy,b.vx),white)}break
+ }
+ case 'plague':if(q.c){let prev;for(let i=0;i<=q.poly.length;i++){const z=q.poly[i%q.poly.length],a=q.c.x+(z.x-q.c.x)*r,b=q.c.y+(z.y-q.c.y)*r;
+ if(prev)L(...prev,a,b,'#acfe5d');if(i%4===0)ring(g,a,b-((t*19+i)%12),2,'#d7ffc6');prev=[a,b]}}break;
+ case 'storm':{let last=p;rim(p,34,ice);g.beginPath();g.moveTo(x,y);
+ for(const z of S.echoes){g.lineTo(z.x,z.y);const A=Math.atan2(z.y-last.y,z.x-last.x);
+ for(let s of [-10,10])L(last.x-s*sin(A),last.y+s*cos(A),z.x-s*sin(A),z.y+s*cos(A),'#9fbfff83');
+ spark(g,z.x,z.y,4,white);last=z}g.fillStyle='#86ccff29';g.fill();break}
+ case 'soul':orbit(p,r,24,-t,(a,b,A,i)=>{const d=i%3?4:9;L(a,b,a-d*cos(A),b-d*sin(A),white,2);if(i%3===0)spark(g,a,b,3,pink)});break;
+ case 'clock':orbit(p,46,60,-PI/2,(a,b,A,i)=>{B(a,b,1,1,i%5?ice:gold);if(i%15===0)spark(g,a,b,3,gold)});for(const b of S.hostile)ring(g,b.x,b.y,4,mint);break;
+ case 'night':rim(S.decoy,82,'#9985fe');rim(p,48,ice);orbit(S.decoy,82*(1-S.god%60/60),6,t,(a,b)=>spark(g,a,b,2,ice));break;
+ case 'rebel':orbit(p,25+(age*2)%70,10,t*.35,(a,b,A)=>{chevron(a,b,A,pink);chevron(a-6*cos(A),b-6*sin(A),A,white)});break;
+ case 'coach':case 'debt':{const coach=k==='coach',c=coach?gold:pink,R=46+q.rep*(coach?6:7);if(q.rep)rim(p,R,c);
+ orbit(p,R*(1-S.god%30/30),10,t*.13,(a,b,A,i)=>{if(coach){B(a-3,b-2,6,5,'#cc5732');B(a-2,b-3,4,2,gold)}else{B(a-5,b-3,11,7,i%2?pink:ice);B(a-5,b-2,11,2,'#302053');B(a+1,b+1,3,1,white)}});break}
+ case 'guide':{const leader=S.echoes[0]||p;const next=S.enemies.filter(small).sort((a,b)=>at(a,leader)-at(b,leader))[0]||S.enemies[0];if(next)rim(next,34,mint);
+ for(const e of S.enemies)if(e.lured>S.tick-3){let A=Math.atan2(leader.y-e.y,leader.x-e.x);chevron(e.x,e.y-10,A,'#7affb8')}break}
+ case 'rider':rim(p,19,mint,6);for(let i of [-7,7]){ring(g,x+i,y+10,3,white);B(x+i,y+9,2,2,pink)}B(x+(p.dir?4:-12),y-4,8,9,pink);B(x+(p.dir?4:-12),y-2,8,2,white);break;
+ case 'claw':if(q.z){rim(q.z,56,pink,8);orbit(q.z,56,4,0,(a,b,A)=>chevron(a,b,A+PI,white));if(S.tick-q.at<26){let h=q.z.y-60*(S.tick-q.at)/26;B(q.z.x-6,h-18,13,3,'#643ba4');spark(g,q.z.x,h-16,3,white)}}break;
+ case 'cat':for(const c of S.cats){let a=c.x,b=c.y-10;B(a-3,b-3,2,3,gold);B(a+2,b-3,2,3,gold);B(a-3,b,7,2,white)}
+ for(let i=0;i<14;i++){let a=round(S.cam.x)+16+i*12,b=round(S.cam.y)+42+(232+i*53-age%232)%232;B(a-2,b,5,3,'#ffa458aa');for(let d of [-3,0,3])B(a+d,b-3+(d?1:0),2,2,'#ffd797aa')}break;
+ case 'drill':{let w=(S.b.r-S.b.l)/4;for(let i=0;i<4;i++){const a=S.b.l+w*(i+.5),b=S.cam.y+50,c=[pink,gold,mint,ice][i];num(g,i+1,a-5,b,c,2);if(q.c===i)for(let j=0;j<5;j++)chevron(a,b+24+j*43+S.tick%15,PI/2,c)}break}
+ case 'shy':orbit(p,r-3,9,-t*.45,(a,b,A,i)=>{if(i%3)spark(g,a,b,3,white);else ring(g,a,b,4,ice)});break;
+ case 'sub':{let z=null,d=0;for(let e of S.echoes)if(at(e,p)>d){z=e;d=at(e,p)}if(z&&inView(z)){rim(z,52,ice,8);rim(p,52,ice,8);for(let j=0;j<4;j++){let u=(S.tick%40/40+j)/4;spark(g,x+(z.x-x)*u,y+(z.y-y)*u,2,white)}}break}
+ }
 }
