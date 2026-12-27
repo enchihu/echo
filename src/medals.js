@@ -7,6 +7,23 @@ const MEDALS=[
  ['fee','起步','繳學費','第一次倒下','skull','die',()=>true],
  ['wake','起步','叫醒我','第一次覺醒',S=>S,'god',S=>S.awakeAt>0],
  ['clear','起步','通關成功','打贏頂樓的 Boss','cup','win',()=>true],
+ ['warm','戰鬥','熱身完畢','一局打倒 100 隻怪','skull','run',S=>S.kills>=100],
+ ['cards','戰鬥','滿級分','第一次把一招升到滿級','crown','run',S=>S.lv.some(v=>v>4)],
+ ['combo','戰鬥','這樣也行','第一次做出聯動技',4,'run',S=>S.fuse.length>0],
+ ['combo2','戰鬥','雙聲道','一局做出 2 個聯動技',5,'run',S=>S.fuse.length>1],
+ ['sweep','戰鬥','掃地機器人','不靠無敵，3 秒內打倒 60 隻怪',0,'run',S=>S.kills-S.watch.pace[0]>=60],
+ ['k1000','戰鬥','千人斬','一局打倒 1000 隻怪','skull','run',S=>S.kills>=1000],
+ ['packed','戰鬥','人潮洶湧','場上同時有 40 隻怪，你還站著','split','run',S=>S.enemies.length>=40],
+ ['party','戰鬥','揪團成功','同時有 6 隻分身幫你打','ghost','run',S=>!S.backAt&&S.echoes.length>=6],
+ ['untouched','戰鬥','摸不到我','連續 60 秒沒受傷','night','run',S=>S.watch.calm>=120],
+ ['edge','戰鬥','我還可以','剩 1 顆心撐過 10 秒','heart','run',S=>S.watch.thin>=20],
+ ['back','戰鬥','起死回生','剩 1 顆心，又在同一層補回滿血','heart','run',S=>S.watch.low&&S.hpMax>2&&S.hp>=S.hpMax],
+ ['snack','戰鬥','撿到就是賺到','一局撿到 7 顆心','heart','run',S=>S.eaten>=7],
+ ['guard','戰鬥','門口保全','星盾一局擋下 5 次攻擊',8,'run',S=>S.blocked>=5],
+ ['chest','戰鬥','打開看看','打開第 2 層的寶箱','guide','chest',()=>true],
+ ['early','戰鬥','不想等了','踩中央印記，提早叫出 Boss','gate','seal',()=>true],
+ ['quick','戰鬥','急著下班','Boss 出現後 7 秒內打倒它',1,'boss',S=>S.tick-S.bossIn<=420],
+ ['green','戰鬥','站對地方','頂樓全場閃光時，躲進分身的綠圈','ghost','green',()=>true],
  ['know','厲害','醒著出塔','覺醒後通關','crown','win',S=>S.awakeAt>0],
  ['plain','厲害','不靠搭配','沒覺醒也通關',0,'win',S=>!S.awakeAt],
  ['fifty','厲害','清一色','一次無敵清掉 50 隻','skull','god',S=>S.bestGod>=50],
@@ -38,12 +55,25 @@ function award(id){
  SAVE.medals[id]=Date.now();if(S)(S.got||=[]).push(id);persist();medalQueue.push(id);nextMedal()
 }
 function check(when){if(!S)return;for(const q of MEDALS)if(q.at===when&&!SAVE.medals[q.id]){let ok=false;try{ok=q.ok(S)}catch{}if(ok)award(q.id)}}
-// One slim line at the top edge, one at a time, never over the thumb.
+// Twice a second during a fight: a few things only achievements look at. Nothing in the game reads S.watch.
+function watchRun(){
+ const w=S.watch||={pace:[],calm:0,thin:0,low:false,hurt:0,stage:1};
+ if(w.stage!==S.stage){w.stage=S.stage;w.low=false;w.thin=0}
+ if(S.god>0||S.backAt)w.pace=[];w.pace.push(S.kills);if(w.pace.length>7)w.pace.shift();
+ if(S.hurtN!==w.hurt){w.hurt=S.hurtN;w.calm=0}else w.calm++;
+ if(S.hp===1&&S.hpMax>1){w.thin++;w.low=true}else w.thin=0;
+ check('run')
+}
+// A banner drops in from the top edge, stays under the hearts and the score, and leaves the same way. One at a time.
 function nextMedal(){
  const el=$('medal'),now=performance.now();if(!medalQueue.length||now<medalShown)return;
- const q=medalOf(medalQueue.shift());medalShown=now+2600;el.replaceChildren(medalIcon(q),(()=>{const b=document.createElement('b');b.textContent=q.name;return b})());
- el.hidden=false;el.className='';void el.offsetWidth;el.className='go';sfx('award');
- setTimeout(()=>{el.hidden=true;nextMedal()},2650)
+ // The result card lists everything that was earned, so only one banner plays over it, higher up.
+ const end=mode==='won'||mode==='lost',q=medalOf(medalQueue.shift());if(end)medalQueue=[];
+ const ms=medalQueue.length?2300:3200,t=document.createElement('div'),r=mode==='home'?null:$('board').getBoundingClientRect();medalShown=now+ms-40;
+ for(const [k,v] of [['i','成就解鎖'],['b',q.name],['em',q.how]]){const e=document.createElement(k);e.textContent=v;t.append(e)}
+ el.replaceChildren(medalIcon(q),t);el.style.setProperty('--y',end||!r||!r.height?'max(8px,env(safe-area-inset-top))':round(r.top+r.height*.072)+'px');el.style.setProperty('--t',ms+'ms');
+ el.hidden=false;el.className='';void el.offsetWidth;el.className='go';sfx('award');buzz(18);
+ setTimeout(()=>{el.hidden=true;nextMedal()},ms)
 }
 // Icons reuse what is already drawn: heroes, bosses, items.
 function medalIcon(q){

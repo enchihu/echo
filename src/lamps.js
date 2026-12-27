@@ -56,12 +56,12 @@ function lampStep(t){
 // Both rounds done early: standing on the seal in the middle calls the boss at once, for extra points.
 function sealStep(t){
  const q=S.seal;if(!q||t>=S.callT)return;
- if(at(q,S.p)<16){if(++q.n%10===0)chirp(300+q.n*9,500+q.n*9,.08,.025,'triangle');if(q.n>=45){S.score+=1500+20*(S.callT-t);S.callT=t+1;S.seal=null;message('提早開打，加分！',1.6)}}else q.n=max(0,q.n-2)
+ if(at(q,S.p)<16){if(++q.n%10===0)chirp(300+q.n*9,500+q.n*9,.08,.025,'triangle');if(q.n>=45){S.score+=1500+20*(S.callT-t);S.callT=t+1;S.seal=null;check('seal');message('提早開打，加分！',1.6)}}else q.n=max(0,q.n-2)
 }
 function chestStep(t){
  sealStep(t);
  const q=S.chest;if(q){q.x=clamp(q.x,S.b.l+8,S.b.r-8);q.y=clamp(q.y,S.b.t+12,S.b.b-8)}if(!q||t-q.at<30||at(q,S.p)>15)return;
- S.chest=null;S.free++;S.score+=500;halo(q.x,q.y,'#ffd45a');burst(q.x,q.y,'#ffd45a',40,110);sfx('treasure');buzz(30)
+ S.chest=null;S.free++;S.score+=500;check('chest');halo(q.x,q.y,'#ffd45a');burst(q.x,q.y,'#ffd45a',40,110);sfx('treasure');buzz(30)
 }
 // A route walked anywhere on the map, moved into one screen in one piece (and shrunk if it is longer than the room), never flattened on a wall.
 function refit(a,cx,cy){

@@ -1,24 +1,23 @@
-// Each entry names the second skill that resonates with the signature.
-// Leave out styles that switch off a character's core mechanic.
+// The ghost styles each hero can pick from. Left out: styles that switch off what the hero is about.
 const PATHS={
- blade: {snake:1,party:7,flat:1,rush:7,slow:8},
- archer:{guard:4,rush:5,party:4,boss:5,snake:4,slow:8},
- plague:{snake:4,timed:7,rush:5,party:7,slow:8,boss:4},
- storm: {snake:2,guard:1,rush:5,party:1,slow:8},
- soul:  {rush:5,snake:7,guard:4,party:5,timed:7},
- clock: {guard:1,boss:1,slow:4,party:6,snake:4},
- night: {slow:8,flat:1,party:8,snake:2,timed:7},
- rebel: {timed:2,rush:5,slow:2,party:1,boss:5},
- coach: {rush:7,slow:7,guard:1,snake:2,timed:2},
- guide: {snake:2,party:2,guard:4,rush:7,slow:8},
- debt:  {slow:5,timed:7,party:1,rush:5,guard:1},
- rider: {snake:6,rush:6,flat:1,party:4,timed:8},
- claw:  {timed:7,guard:7,slow:5,rush:2,party:8,flat:7},
- cat:   {party:2,rush:2,timed:7,flat:1,slow:8},
- drill: {snake:5,rush:4,party:5,guard:1,boss:4},
- shy:   {guard:2,slow:6,boss:1,timed:2,rush:8},
- sub:   {rush:5,boss:5,guard:4,slow:1,party:2},
- gacha: {party:1,guard:1,rush:5,timed:7,slow:6}
+ blade:['snake','party','flat','rush','slow'],
+ archer:['guard','rush','party','boss','snake','slow'],
+ plague:['snake','timed','rush','party','slow','boss'],
+ storm:['snake','guard','rush','party','slow'],
+ soul:['rush','snake','guard','party','timed'],
+ clock:['guard','boss','slow','party','snake'],
+ night:['slow','flat','party','snake','timed'],
+ rebel:['timed','rush','slow','party','boss'],
+ coach:['rush','slow','guard','snake','timed'],
+ guide:['snake','party','guard','rush','slow'],
+ debt:['slow','timed','party','rush','guard'],
+ rider:['snake','rush','flat','party','timed'],
+ claw:['timed','guard','slow','rush','party','flat'],
+ cat:['party','rush','timed','flat','slow'],
+ drill:['snake','rush','party','guard','boss'],
+ shy:['guard','slow','boss','timed','rush'],
+ sub:['rush','boss','guard','slow','party'],
+ gacha:['party','guard','rush','timed','slow']
 };
 // Compact card text, unlock message and pause-sheet explanation.
 const RES={
@@ -31,32 +30,24 @@ const RES={
  party:['每隻近身分身讓你射速 +60%','合圍擊退','有分身在身邊時，每 2 秒擊退附近敵人'],
  guard:['分身定點射擊，射速 +60%','砲台貫穿','砲台子彈多貫穿一名敵人']
 };
-const primary=()=>HEROES[S.hero].pool[0],partner=(k=S.style)=>PATHS[S.hero][k],
-      inPath=i=>i===primary()||i===partner(),
-      attuned=()=>!!S.style&&S.lv[primary()]>=3&&S.lv[partner()]>=3,
+const primary=()=>HEROES[S.hero].pool[0],
+      // The style's own effect wakes up once the first skill and any other one are at three.
+      attuned=()=>!!S.style&&S.lv[primary()]>=3&&S.lv.some((v,i)=>v>=3&&i!==primary()),
       fusePair=(i,j)=>FP.some(p=>p.includes(i)&&p.includes(j)&&i!==j);
 function styleCard(key){
  const name=RES[key][1],[,gainIt,cost]=TXT.style[key],late=v=>key==='slow'&&S.hero==='clock'?v.replace('8 秒','6.5 秒'):v;
- return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:fusePair(primary(),partner(key))?'可聯動':'流派',
-  desc:gainIt,cost:late(cost),
-  note:[icon(primary()),'5 級 ＋',icon(partner(key)),'3 級 → 覺醒'],res:name}
+ return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:'流派',desc:gainIt,cost:late(cost),res:name}
 }
 function draw3(reRoll){
- const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),pool=HEROES[S.hero].pool,main=primary(),out=[];
- const open=pool.filter(i=>S.lv[i]<5),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
- const ready=FP.map((_,k)=>k).filter(k=>FP[k].some(i=>S.lv[i]>=5)&&FP[k].every(i=>S.lv[i]>=3&&pool.includes(i))&&!S.fuse.includes(FK[k])).map(k=>100+k);
+ const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),main=primary(),out=[];
+ const open=openList(),own=S.pool.filter(i=>S.lv[i]),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
+ const ready=FP.map((_,k)=>k).filter(k=>FP[k].some(i=>S.lv[i]>=5)&&FP[k].every(i=>S.lv[i]>=3)&&!S.fuse.includes(FK[k])).map(k=>100+k);
  const fresh=c=>!reRoll||!S.options.includes(c);
  const pick=list=>{let q=list.filter(c=>!out.includes(c));const next=q.filter(fresh);if(next.length)q=next;
    if(!q.length)return false;out.push(q[floor(R()*q.length)]);return true};
  if(S.level>=4&&!S.style&&!S.gift){
-   const list=Object.keys(PATHS[S.hero]).map(k=>60+SK.indexOf(k)),mate=c=>partner(SK[c-60]);
-   const links=list.filter(c=>fusePair(main,mate(c))),learned=list.filter(c=>S.lv[mate(c)]);
-   pick(links.filter(c=>learned.includes(c)&&fresh(c)))||pick(links);
-   if(!learned.includes(out[0]))pick(learned.filter(fresh));
-   while(out.length<3){
-     const other=c=>!out.some(o=>mate(o)===mate(c));
-     if(!pick(list.filter(c=>fresh(c)&&other(c)))&&!pick(list.filter(fresh))&&!pick(list.filter(other))&&!pick(list))break
-   }
+   const list=PATHS[S.hero].filter(k=>!(STYLE_CLASH[k]||[]).some(i=>S.lv[i])).map(k=>60+SK.indexOf(k));
+   while(out.length<3&&pick(list)){}
    return out
  }
  // Only scheduled XP levels. Rerolling cannot sneak wilds into bonus picks.
@@ -64,20 +55,16 @@ function draw3(reRoll){
  const wild=special?TXT.mod.map((_,i)=>i).filter(i=>!S.mods.includes(i)&&!(i===4&&S.hpMax<=3)&&!(i===8&&open.length<2)
    &&!(i===2&&(mod(3)||['rider','guide','rebel'].includes(S.hero)))&&!(i===3&&mod(2))
    &&!([2,3,10].includes(i)&&S.style==='boss')&&!(i===6&&S.style==='slow')&&!(i===11&&S.hero==='shy')).map(i=>40+i):[];
- const mate=partner(),pair=open.filter(inPath),sides=open.filter(i=>fusePair(i,main)),
-       owned=open.filter(i=>S.lv[i]),unseen=open.filter(i=>!S.lv[i]),linked=open.filter(i=>pool.some(j=>S.lv[j]&&fusePair(i,j)));
- const target=S.style&&(S.gift||S.level%2)?mate:main;
- // Anchor a single slot. When a wild appears keep both build slots available.
- pick(ready)||pick(pair.filter(i=>i===target))||pick(pair)||pick(owned)||pick(open);
- if(wild.length){
-   pick(pair)||pick(linked)||pick(owned)||pick(open)||pick(stats);
-   pick(wild)
- }else{
-   if(!S.style)pick(sides);
-   else if(!reRoll&&(S.gift||R()<.38))pick(pair);
-   if(out.length<2)pick((R()<.5?linked:unseen).filter(fresh))||pick(open.filter(fresh))||pick(stats)||pick(open);
-   if(R()<.55)pick(stats);
-   if(out.length<3)pick(open.filter(fresh))||pick(stats.filter(fresh))||pick(open)
+ const grow=open.filter(i=>S.lv[i]),unseen=open.filter(i=>!S.lv[i]),aim=aimKind(),
+       self=grow.filter(i=>i===main),kin=setOf(aim)<3?unseen.filter(i=>isKind(i,aim)):[],mates=unseen.filter(i=>own.some(j=>fusePair(i,j)));
+ // One slot always leads to the awakening: by turns the first skill and the kind that is closest to three.
+ pick(ready)||pick(S.gift||S.level%2?kin:self)||pick(self)||pick(kin)||pick(grow)||pick(open);
+ if(wild.length){pick(grow)||pick(mates)||pick(open)||pick(stats);pick(wild)}
+ else{
+   // The others: deepen what is there, or something new to combine.
+   if(R()<.5)pick(grow);else pick(mates)||pick(unseen);
+   if(R()<.45)pick(stats);
+   if(out.length<3)pick(unseen.filter(fresh))||pick(grow.filter(fresh))||pick(stats.filter(fresh))||pick(open)
  }
  while(out.length<3&&pick(stats)){}
  while(out.length<3&&pick(open)){}

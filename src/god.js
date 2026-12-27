@@ -1,9 +1,8 @@
 // ----- Late power. From floor 2 on kills fill one gauge. When it is full, nothing can hurt you for a few seconds.
-// Everyone gets the plain version. With the right build (signature at 5, style partner at 3) it becomes the hero's own scene, longer and more often.
+// Everyone gets the plain version. With a finished build (a style, the first skill at 5, three skills of one kind) it becomes the hero's own scene, longer and more often.
 // A hero's own trick fills the gauge faster, so playing him well means more of it.
 const GOD={need:80,own:52,plain:210,full:360,rest:330,boss:.5};
-const awake=()=>!!S.style&&S.lv[primary()]>4&&S.lv[partner()]>2;
-const toAwake=()=>max(0,5-S.lv[primary()])+max(0,3-S.lv[partner()]);
+const awake=()=>!!S.style&&S.lv[primary()]>4&&KK.some(k=>setOf(k)>2);
 const godNeed=()=>(awake()?GOD.own:GOD.need)*(S.over?1+(S.tick-S.over)/3600:1);
 const small=e=>e.type!=='boss'&&e.type!=='foe';
 function feed(n,own=false){if(S.stage<2||S.god>0||S.tick<S.godAt||own&&!awake())return;S.fury=min(godNeed(),S.fury+n)}

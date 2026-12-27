@@ -18,7 +18,7 @@ function boomStep(t){
  if(c>=330&&(c-330)%660===0&&S.echoes.length){S.boom=t+140;message('快進綠圈！',2.2,true);sfx('siren')}
  if(S.boom===t){
  const safe=S.echoes.some(q=>at(q,S.p)<boomR(q));S.boom=0;S.hostile=[];S.shake=9;S.flashAt=t;sfx('detonate');
- if(safe)halo(S.p.x,S.p.y,'#7fffea');else hurt(null,'king')
+ if(safe){halo(S.p.x,S.p.y,'#7fffea');check('green')}else hurt(null,'king')
  }
 }
 // Every five second loop of the run, rebuilt from the route that is drawn on the result card.
