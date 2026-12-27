@@ -49,6 +49,55 @@ function creature(c,id,x,y,t=0,phase='idle',s=1,flash=false,flip=false){
   for(let a=-8;a<=8;a+=4){r(a-1,3-gap,3,2,W);r(a,4-gap,1,2,W);r(a,2+gap,2,2,W)}
   if(chew){for(let i=0;i<5;i++)spark(q,-12+i*6,-12-((step+i)%3),1,M);r(-2,0,5,6,R);r(0,1,1,4,W);r(-1,2,3,1,W)}
   else{r(-6,1+gap,2,5,M);r(-6,7+gap,2,1,M)}
+ }else if(id==='bot'){
+  // Two counter-rotating brush hubs, sprung bumper and a scanning lidar.
+  const asleep=phase==='rest',metal=flash?W:'#becce9',dark='#434469';
+  for(const side of [-1,1]){
+   const x=side*12,y=5+(asleep?2:0);
+   for(let i=0;i<4;i++){
+    const a=(i+(asleep?0:step/4))*PI/2,u=x+side*cos(a)*5,v=y+sin(a)*4;
+    l(x-1,y-1,u-1,v-1,K,3);l(x,y,u,v,i%2?metal:H)
+   }
+   o(x,y,2,2,K);r(x,y,2,1,G)
+  }
+  q.translate(0,asleep?2:bob);
+  o(0,2,14,10,K);o(0,2,13,9,dark);o(0,1,13,8,R);o(0,-1,13,9,K);o(0,-2,12,8,metal);o(-1,-3,10,6,W);
+  o(0,-7,5,4,K);o(0,-8,4,3,R);r(-3,-9,7,2,D);r(asleep?0:step*2-3,-9,2,2,asleep?B:G);
+  o(0,1,10,5,K);r(-8,-2,17,6,K);
+  for(const j of [-1,1]){
+   if(asleep)l(j*3,2,j*7,2,I);
+   else{l(j*3,1,j*7,-1,warn?H:G,2);r(j*4,1,2,2,warn?W:H)}
+   r(j*10-1,5,3,2,H)
+  }
+  for(let i=-2;i<=2;i++)r(i*2,7,1,2,!asleep&&(i+step)%3===0?W:K);
+ }else if(id==='lift'){
+  const open=phase==='rest'?6:warn?[1,3,5,3][step]:0,brass=flash?W:'#ec9744';
+  for(const j of [-6,0,6]){r(j-1,-25,3,10,K);r(j,-25,1,10,B)}
+  r(-13,-15,27,30,K);r(-11,-17,23,34,K);r(-12,-14,25,28,brass);
+  r(-10,-16,21,6,D);r(-9,-15,19,4,K);
+  for(let j=0;j<4;j++){r(-7+4*j,-14,3,2,phase==='rest'?B:j<=step?H:D)}
+  r(-10,-9,21,23,K);r(-8,-8,17,20,open?R:B);
+  for(let i=-6;i<=6;i+=3){r(i,-8,2,3,W);r(i,9,2,3,W)}
+  for(const j of [-1,1]){
+   let a=j<0?-9:1+open,w=9-open;
+   r(a,-9,w,22,'#9c5370');r(a,-9,w-1,20,brass);r(a,-9,1,19,W);
+   r(a,5,w,1,G);r(a,9,w,1,G);
+   for(let m=0;m<4;m++)r(j*11,m*5-7,1,2,m===step?W:D);
+   const f=j*6-3;r(f,-5,7,6,K);r(f+1,-4,5,phase==='rest'?1:3,warn?H:W);r(f+3,-4,2,2,K);
+   if(warn)l(j*9,-7,j*4,-5,K,2)
+  }
+  r(-11,13,23,2,G);for(let j=-10;j<=8;j+=5)l(j,14,j+2,12,D)
+ }else if(id==='eye'){
+  const tired=phase==='rest',u=tired?0:[-2,0,2,0][step],v=tired?3:0;
+  r(-7,-24,15,4,K);r(-6,-23,13,2,'#8097bf');r(-3,-21,7,12,K);r(-2,-20,3,10,'#7782a4');
+  for(let j=-19;j<-10;j+=3)r(-2,j,5,1,D);
+  q.translate(0,v);o(0,-2,15,12,K);o(0,-3,14,10,flash?W:'#8b93ba');o(-1,-5,12,8,'#e7e9f9');
+  for(let j=-1;j<=1;j+=2){r(j*13-1,-4,3,10,K);r(j*13,-3,2,6,R)}
+  o(u,1,11,11,K);o(u,1,10,10,flash?W:'#46527b');o(u,1,9,9,D);
+  for(let i=0;i<8;i++){const a=TAU*i/8+step*.15;r(u-1+8*cos(a),8*sin(a),2,2,warn?H:'#8598ce')}
+  o(u,1,7,7,K);o(u,1,6,tired?1:6,warn?R:'#5353be');o(u,1,4,tired?0:4,warn?H:'#719bff');
+  if(!tired){o(u,1,warn?2:3,3,warn?W:K);r(u-4,-3,3,2,W);r(u+3,4,2,1,I)}
+  r(8,-10,4,3,K);r(9,-10,2,2,warn||step%2?H:B)
  }else{
   const u=phase==='air'?3:warn?-4:0,w=15-round(u*.7),h=11+u;
   for(let j=0;j<=2*h;j++){

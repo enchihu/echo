@@ -56,10 +56,23 @@ function voice(f,end,d,vol,wave='sine',delay=0){
 function sfx(id,k=0){
  if(!audioOn||!canHear())return;const n=audio.currentTime;
  if(n<(sounds[id]||0))return;
- sounds[id]=n+({streak:.145,dim:.2,hit:.095,crit:.14,kill:.1,orb:.09,helper:.15,shot:.082,explosion:.15,arc:.14,slash:.14,stack:.3,cat:.45}[id]||.065);
+ sounds[id]=n+({snap:.18,loadHit:.19,kick:.11,goal:.38,nap:.48,stretch:.32,portal:.24,ignite:.22,drive:.35,land:.27,sweep:.22,photo:.24,streak:.145,dim:.2,hit:.095,crit:.14,kill:.1,orb:.09,helper:.15,shot:.082,explosion:.15,arc:.14,slash:.14,stack:.3,cat:.45}[id]||.065);
  const ping=(f,d=.18,v=.068,t=0)=>{voice(f*1.016,f,d,v,'sine',t);voice(f*2.02,f*2,d*.55,v*.25,'sine',t)};
  const air=(a,b,v=.11,d=.17)=>voice(a,b,d,v,'noise'),hit=(a=160,b=45,v=.14,d=.2)=>voice(a,b,d,v,'triangle');
  switch(id){
+ // Mechanical transients sit above the score. Leave the low register for heavy objects.
+ case 'snap':air(6200,1700,.14,.046);voice(2300,580,.055,.105,'noise',.052);ping(1568,.11,.033,.074);break;
+ case 'loadHit':hit(198,46,.15,.18);air(980,210,.13,.085);voice(427,385,.19,.048,'sine',.012);voice(708,592,.12,.028,'triangle',.04);break;
+ case 'kick':air(3000,370,.1,.064);hit(276,72,.16,.115);voice(96,58,.09,.05,'sine',.04);break;
+ case 'goal':air(810,3700,.094,.32);voice(1420,1840,.14,.045,'sine');voice(1860,1580,.17,.045,'sine',.095);break;
+ case 'nap':voice(560,148,.34,.067,'sine');voice(270,93,.28,.046,'triangle',.065);air(1300,280,.045,.25);break;
+ case 'stretch':voice(185,750,.23,.055,'triangle');voice(230,980,.22,.037,'sine',.045);voice(730,3700,.18,.08,'noise',.06);break;
+ case 'portal':air(450,4100,.095,.23);voice(280,1370,.21,.054,'sine');voice(1380,350,.21,.044,'sine',.105);break;
+ case 'ignite':air(8400,2900,.13,.06);voice(1200,330,.31,.16,'noise',.025);voice(180,84,.16,.076,'triangle',.02);break;
+ case 'drive':air(680,2300,.24,.225);voice(135,289,.19,.04,'sawtooth');voice(290,89,.24,.048,'sawtooth',.105);voice(2500,410,.24,.15,'noise',.12);break;
+ case 'land':hit(180,34,.24,.32);air(760,120,.23,.28);voice(124,40,.18,.12,'triangle',.077);ping(925,.34,.063,.12);break;
+ case 'sweep':voice(220,1020,.32,.041,'sawtooth');voice(430,2150,.28,.042,'triangle');air(560,4500,.18,.31);break;
+ case 'photo':voice(1900,1780,.065,.042,'square');voice(3600,350,.14,.21,'noise',.044);voice(430,85,.11,.085,'triangle',.05);voice(2200,620,.09,.13,'noise',.134);break;
  case 'awake':air(380,7600,.13,.36);hit(176,42,.21,.53);ping(1260,.6,.084,.095);ping(2530,.4,.03,.18);break;
  case 'streak':ping(590+min(56,k)*7,.092,.022);break;
  case 'collapse':air(2700,130,.17,.4);hit(172,37,.24,.56);break;

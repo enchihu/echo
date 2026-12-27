@@ -31,7 +31,7 @@ function triumph(){
  blast(q,60,'#ffdf7f');burst(q.x,q.y,'#ffdf7f',70,150);burst(q.x,q.y,'#ff6fc4',40,110);halo(q.x,q.y,'#ffffff');S.shake=0;buzz([40,50,40,50,90]);sfx('champion');
  $('message').style.opacity=0;resetInput();
  const old=winOf(S.hero),t=max(1,floor(S.won/60));S.before=old.t;S.crowned=!old.n;
- SAVE.wins[S.hero]={n:old.n+1,t:old.t?min(old.t,t):t};SAVE.champ=S.hero;persist();check('win');
+ SAVE.wins[S.hero]={n:old.n+1,t:old.t?min(old.t,t):t};SAVE.champ=S.hero;SAVE.tally['b-king']=1;persist();check('win');
  bigWord('通關成功');scene2('triumph',2.7,()=>{mode='won';guideDone();render();panel()})
 }
 function bigWord(v){const q=$('bigword');q.textContent=v;q.hidden=false;q.className='';void q.offsetWidth;q.className='go';setTimeout(()=>q.hidden=true,2600)}
@@ -43,12 +43,12 @@ function workLate(){
 }
 function overtime(){
  S.over=S.tick;S.boss=null;S.backAt=0;S.mult=1;setRule(null);S.hp=S.hpMax;S.hostile=[];S.zones=[];S.summons=[];S.enemies=[];S.next=S.tick+60;rng=seed(mix(S.seed,3));S.inv=90;S.mendFill=0;
- S.echoes=S.lv[9]?S.echoes.slice(0,1):S.echoes.slice(-ghostCap());S.ghostAt=S.tick+gap();buzz([25,40,45]);message('再撐 3 分鐘就下班',2.6);burst(S.p.x,S.p.y,'#ffdf7f',30,90)
+ S.echoes=S.lv[9]?S.echoes.slice(0,1):S.echoes.slice(-ghostCap());S.ghostAt=S.tick+gap();buzz([25,40,45]);message('無盡模式：怪一直來，撐 3 分鐘',2.8);burst(S.p.x,S.p.y,'#ffdf7f',30,90)
 }
 function lateStep(t){
  const o=t-S.over;if(o%60===0)S.score+=100;if(o%3600===0&&o)message('還剩 '+(LATE-o/60)/60+' 分鐘',1.6);
  if(t>=S.next){const want=min(48,16+o/60*.25);if(S.enemies.length+S.summons.length<want)horde(3+floor(o/1500),true);S.next=t+max(22,round(46-o*.0025))}
- if(o%2100===1200)callBoss(S.plan.beasts[floor(o/2100)%4]);
- if(o%1800===900){const k=S.plan.all[floor(o/1800)%6];setRule(k);message(RULES[k][0]+'　'+RULES[k][2],2.4)}
- if(o===LATE*60){sfx('clockout');S.offWork=true;S.score+=20000;S.enemies=[];S.hostile=[];S.zones=[];S.summons=[];S.boss=null;endGod();check('late');resetInput();bigWord('準時下班');scene2('triumph',2.4,()=>{mode='won';render();panel()})}
+ if(o%2100===1200)callBoss(S.plan.beasts[floor(o/2100)%S.plan.beasts.length]);
+ if(o%1800===900){const k=S.plan.all[floor(o/1800)%S.plan.all.length];setRule(k);message(RULES[k][0]+'　'+RULES[k][2],2.4)}
+ if(o===LATE*60){sfx('clockout');S.offWork=true;S.score+=20000;S.enemies=[];S.hostile=[];S.zones=[];S.summons=[];S.boss=null;endGod();check('late');resetInput();bigWord('撐滿了！');scene2('triumph',2.4,()=>{mode='won';render();panel()})}
 }

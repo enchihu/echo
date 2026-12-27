@@ -1,7 +1,11 @@
 // ----- Buttons and status use signs everybody knows (play, gear, share). Anything the player has to choose between is explained in words.
 const GL={k:'#0a0f26',w:'#fff6de',b:'#7fd4ff',d:'#3f7fc0',y:'#ffd45a',o:'#ff8a4c',r:'#ff5a72',p:'#d79bff',g:'#7dffb0',m:'#8a9ac4'};
 const GLYPH={
+ faces:["y...y...y","yy.yyy.yy","yyyyyyyyy",".ooooooo.",".rwwrwwr.",".rwkrwkr.",".rrrrrrr.","..wrrrw..","...www..."],
+ gas:["...mmm...","...mkm...","..yyyyy..",".ywooooo.",".ywooooo.",".rrwwwrr.",".ywooooo.",".ooooooo.","..mmmmm.."],
  dmg:['......kkk','.....kwwk','....kwbwk','...kwbwk.','kkkwbwk..','kyywwk...','.koyk....','koykyk...','kkk.kk...'],
+ loop:[".........",".www.www.","wbbbwbbbw","wb.bwb.bw","wb..w..bw","wb.bwb.bw",".bbb.bbb.","..d...d..","........."],
+ lock:["...www...","..wb.bw..","..wb.bw..",".yyyyyyy.",".ywyyyyo.",".yykkkyo.",".yyykyyo.",".yyykyyo.",".ooooooo."],
  clock:['..kkkkk..','.kbbbbbk.','kbwwkwwbk','kbwwkwwbk','kbwwkkkbk','kbwwwwwbk','kbwwwwwbk','.kbbbbbk.','..kkkkk..'],
  rate:['.........','kyk..kyk.','.kyk..kyk','..kyk..ky','...kyk..k','..kyk..ky','.kyk..kyk','kyk..kyk.','.........'],
  boot:['....kkkk.','....kooyk','bbb.koook','....koook','bb..kooow','....koookk','bbb.koooook','....kyyyyyk','.....kkkkk.'],
@@ -24,6 +28,10 @@ const GLYPH={
  check:['.........','........w','.......ww','......ww.','w....ww..','ww..ww...','.wwww....','..ww.....','.........'],
  duel:['w.......w','ww.....ww','.ww...ww.','..ww.ww..','...www...','..ww.ww..','y.w...w.y','.y.....y.','y.y...y.y'],
  star:['....y....','....y....','...ywy...','yyywwwyyy','.yywwwyy.','..ywwwy..','..yywyy..','.yy...yy.','.y.....y.'],
+ belt:["..rrrrr..",".orwrwro.","..wwwww..",".bbbbbbb.","..ddddd..",".........",".mmmmmmm.","mwkmwkmwm",".ddddddd."],
+ pillar:[".wwwwwww.","wbbbbbbbw",".yyyyyyy.","..wbmbd..","..wbmbd..","..wbmbd..","..wbmbd..",".yyyyyyy.","wbbbbbbbw"],
+ doors:["pppp.pppp","p..p.p..p","p..p.p..p","p.w...w.p",".wwwwwww.","p.w...w.p","p..p.p..p","p..p.p..p","pppp.pppp"],
+ car:[".........","..rrrr...",".rwbwbr..",".rwbwbbr.","rrrrrrrry","orrrrrroy","mkkmmmkkm",".mw...wm.","........."],
  play:['ww.......','wwww.....','wwwwww...','wwwwwwww.','wwwwwwwww','wwwwwwww.','wwwwww...','wwww.....','ww.......'],
  gear:['...w.w...','.w.www.w.','..wwwww..','wwww.wwww','.ww...ww.','wwww.wwww','..wwwww..','.w.www.w.','...w.w...']
 };
@@ -53,6 +61,8 @@ const NUM=[
  l=>[['傷害',7+3*l]],l=>[['傷害',10+4*l]],l=>[['每打倒',26-2*l,' 隻'],['最多',catMax(l),' 隻貓']],l=>[['傷害',round(2.6+1.4*l)]],
  l=>[['最高傷害',round((10+6*l)*1.4)]],l=>[['每隔',secs(540-45*l-70*up('sub')),' 秒 1 次']],l=>[['每打倒',pullNeed(l),' 隻']]
 ];
+SAY[25]=()=>'繞回粉線封圈，圈住的怪會受傷、定身';SAY[26]=()=>'拖著冰箱急轉彎，甩出去撞怪';SAY[27]=()=>'朝怪跑去碰球，球會沿著跑的方向踢出去';SAY[28]=()=>'放手讓怪和子彈變慢，再走一步震開怪';
+NUM[25]=l=>[['傷害',14+6*l+6*(S?S.stage:1)],['線留',(230+20*l)/60|0,' 秒']];NUM[26]=l=>[['傷害',round(4+2.4*l+2.2*(S?S.stage:1))]];NUM[27]=l=>[['傷害',8+4*l+3*(S?S.stage:1)],['球',1+(l>2),' 顆']];NUM[28]=l=>[['震開傷害',10+6*l+5*(S?S.stage:1)],['分身射速','+'+round(100*(.5+.1*l))+'%']];
 // Which of the numbers goes on the card; the first one unless listed here.
 const ONE={2:1,4:1,11:1,14:1};
 // The numbers row under a skill: old value first when it is an upgrade.
@@ -60,9 +70,9 @@ function nums(now,before){
  const q=document.createElement('span');q.className='nums';
  now.forEach(([label,v,unit=''],i)=>{const e=document.createElement('i'),b=document.createElement('b'),o=before&&before[i][1];b.textContent=(before&&o!==v?o+' ▸ ':'')+v;e.append(label+' ',b,unit);q.append(e)});return q
 }
-const LAW={feast:['orb'],night:['moon'],ice:['ice'],seal:['dmg','no'],shrink:['squeeze'],grudge:['bad']},lawSign=k=>sign(LAW[k][0],!!LAW[k][1]);
+const LAW={feast:['orb'],night:['moon'],ice:['ice'],seal:['dmg','no'],shrink:['squeeze'],grudge:['bad'],sushi:['belt'],lobby:['pillar'],door:['doors'],gas:['gas'],park:['car']},lawSign=k=>sign(LAW[k][0],!!LAW[k][1]);
 // What the game is, for anyone who opens it for the first time. Shown in the settings sheet.
-const HOWTO=[['boot','按住拖曳移動，角色會自動攻擊'],['ghost','每 5 秒出現一隻分身，沿著你走過的路打怪'],['orb','撿綠色光點升級，三張卡挑一張'],['star','每打倒 80 隻怪就覺醒：無敵幾秒，放出專屬大招'],['card','每招 3 級就練滿：練滿 2 招會合體，練滿 3 招變三合一'],['skull','打贏這層的 Boss 就能上樓'],['crown','打贏 4 樓的 Boss 就通關，紅色的地方別站']];
+const HOWTO=[['boot','按住拖曳移動，角色會自動攻擊'],['ghost','分身會重走你的路，沿路打怪'],['orb','撿綠色光點升級，三張卡挑一張'],['star','首回打倒 40 隻覺醒，之後每 80 隻一次。無敵 4 秒並放大招'],['card','每招 3 級練滿。滿 2 招合體，滿 3 招三合一。絕配的招一起練滿，傷害多一倍'],['skull','躲開紅色範圍，打倒 Boss 上樓'],['crown','打贏 4 樓的 Boss 就通關']];
 function howTo(){const el=document.createElement('div');el.className='howto';for(const [k,t] of HOWTO){const q=document.createElement('div'),b=document.createElement('span');b.textContent=t;q.append(sign(k),b);el.append(q)}return el}
 // Pause sheet: a wall of icons. Tap one to read it.
 function iconWall(rows){

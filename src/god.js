@@ -48,7 +48,11 @@ function godStep(t){
  case 'drill':for(const e of foes)if(small(e))e.hold=max(e.hold||0,2);if(S.god%15===0){const w=(S.b.r-S.b.l)/4,c=q.rep++%4,on=z=>floor((z.x-S.b.l)/w)===c;q.at=t;q.c=c;for(const e of foes)if(on(e)||!small(e))zap(e,small(e)?24:12,15);S.hostile=S.hostile.filter(b=>!on(b))}break;
  case 'shy':q.r=26+150*u;for(const e of foes){const d=at(e,p)||1;if(d<q.r+e.r){if(small(e)){e.x=p.x+(e.x-p.x)/d*(q.r+e.r);e.y=p.y+(e.y-p.y)/d*(q.r+e.r);if(e.x<10+e.r||e.x>S.w-10-e.r||e.y<35+e.r||e.y>S.h-35-e.r)damage(e,999,false,16)}}if(t%10===0&&d<q.r+e.r+5)zap(e,10,16)}clear(p,q.r);break;
  case 'sub':if(S.god%40===20&&S.echoes.length){const z=S.echoes.reduce((a,b)=>at(b,p)>at(a,p)?b:a),old=origin(p);if(inView(z)){explode(p,52,30*K,false,'#6cc0ff',17);p.x=clamp(z.x,S.b.l+2,S.b.r-2);p.y=clamp(z.y,S.b.t+5,S.b.b-2);S.arcs.push({path:[old,origin(p)],life:16});explode(p,52,30*K,false,'#6cc0ff',17)}}break;
- case 'cat':for(const c of S.cats)if(c.tmp&&c.cool>14)c.cool=14;break
+ case 'cat':for(const c of S.cats)if(c.tmp&&c.cool>14)c.cool=14;break;
+ case 'idol':{const l=q.line??=[];if(t%2===0){l.push(origin(p));if(l.length>46)l.shift()}const on=z=>l.length>5&&inside(z,l)||l.some((b,i)=>i&&nearSegment(z,l[i-1],b,11+(z.r||0)))||at(z,p)<26;if(t%8===0)for(const e of foes)if(on(e))zap(e,17,25);S.hostile=S.hostile.filter(b=>!on(b));break}
+ case 'mover':q.a+=.17;for(let i=0;i<3;i++){const r=26+i*25,a=q.a*(1-.12*i)+i*2.1,z={x:p.x+cos(a)*r,y:p.y+sin(a)*r};(q.box??=[])[i]=z;for(const e of foes)if(at(e,z)<16+e.r&&t>=(e.run||0)){e.run=t+9;zap(e,26,26);shove(e,p,9)}clear(z,17)}break;
+ case 'ball':{const l=q.l??=Array.from({length:9},(_,i)=>({x:p.x,y:p.y,vx:4.6*cos(i*TAU/9),vy:4.6*sin(i*TAU/9)}));for(const o of l){o.x+=o.vx;o.y+=o.vy;const b=S.b;if(o.x<b.l+3||o.x>b.r-3){o.vx*=-1;o.x=clamp(o.x,b.l+3,b.r-3)}if(o.y<b.t+5||o.y>b.b-3){o.vy*=-1;o.y=clamp(o.y,b.t+5,b.b-3)}for(const e of foes)if(at(e,o)<9+e.r&&t>=(e.run||0)){e.run=t+9;zap(e,22,27);shove(e,{x:e.x-o.vx,y:e.y-o.vy},9)}}if(S.god%70===0)for(const [i,o] of l.entries()){const e=foes[i%max(1,foes.length)];if(e){const a=Math.atan2(e.y-o.y,e.x-o.x);o.vx=4.6*cos(a);o.vy=4.6*sin(a)}}if(t%10===0)clear(p,40);break}
+ case 'slack':for(const e of foes)e.freeze=max(e.freeze||0,2);for(const b of S.hostile){b.x-=b.vx;b.y-=b.vy}if(S.god%9===0&&foes.length){const e=foes[floor(S.grng()*foes.length)],z=S.echoes.length?S.echoes[q.rep++%S.echoes.length]:p;S.arcs.push({path:[origin(z),origin(e)],life:12,extra:true});explode(e,34,30*K,true,'#9fd0ff',28)}break
  }
  if(!(S.god>0))endGod()
 }
@@ -70,6 +74,15 @@ function drawGod(t){
  if(k==='drill'){const w=(S.b.r-S.b.l)/4,v=S.tick-q.at;if(q.rep)for(let i=0;i<4;i++){g.globalAlpha=i===q.c?.42*(1-v/20):.08;box(g,S.b.l+i*w+1,cy+34,w-2,268,['#ff5a7a','#ffd45a','#7dffb0','#6cd9ff'][i]);g.globalAlpha=1}}
  if(k==='shy'){g.globalAlpha=.16;oval(g,p.x,p.y,round(q.r/4)*4,round(q.r/4)*4,'#b8c4ff');g.globalAlpha=1;ring(g,p.x,p.y,round(q.r),'#dbe4ff')}
  if(k==='sub')for(const e of S.echoes)ring(g,e.x,e.y,11,'#6cc0ff');
+ if(k==='idol'&&q.line&&q.line.length>3){g.beginPath();q.line.forEach((z,i)=>i?g.lineTo(z.x,z.y+5):g.moveTo(z.x,z.y+5));g.closePath();g.globalAlpha=.3;g.fillStyle='#ff8ad0';g.fill();g.globalAlpha=1;q.line.forEach((z,i)=>{const prev=q.line[(i+q.line.length-1)%q.line.length];{pixelLine(g,prev.x,prev.y+5,z.x,z.y+5,'#ff8ad0',4);pixelLine(g,prev.x,prev.y+5,z.x,z.y+5,'#fff0fa',1)}});for(let i=0;i<5;i++){const u=(t*.8+i/5)%1;rawStamp(g,heart,hpOn,round(p.x-14+i*7),round(p.y-20-u*22))}}
+ if(k==='mover'&&q.box)q.box.forEach((z,i)=>{rope(p,z,'#e0b070');glow(g,z.x,z.y,20,'#ffffff55');stamp(g,i===1?washArt:fridgeArt,i===1?washMap:fridgeMap,z.x-8,z.y-10,1.5)});
+ if(k==='ball'&&q.l)for(const o of q.l)drawBall({...o,by:S.p,chain:3,fire:false,roll:S.tick*3});
+ if(k==='slack'){wash('#1c2f86',.29);
+ for(const a of S.arcs)if(a.extra&&a.path.length===2){
+ const [start,end]=a.path,u=clamp(1-a.life/12,0,1);
+ g.globalAlpha=.74;hero(g,start.x+(end.x-start.x)*u,start.y+(end.y-start.y)*u+6-sin(PI*u)*17,.72,true,t,false,true);g.globalAlpha=1;
+ if(u>.6)spark(g,end.x,end.y,round(9*(1-u)), '#f1fcff')}
+ for(const e of S.enemies){const u=(t*.8+e.wob)%1;g.globalAlpha=1-u;box(g,e.x+4,e.y-e.r-4-u*9,4,1,'#cfe4ff');pixelLine(g,e.x+7,e.y-e.r-4-u*9,e.x+4,e.y-e.r-1-u*9,'#cfe4ff');box(g,e.x+4,e.y-e.r-1-u*9,4,1,'#cfe4ff');g.globalAlpha=1}}
  auraArt(q,t);
  if(k==='archer'&&(calm.matches||S.tick%8<4)){const c=cos(q.a),s=sin(q.a);pixelLine(g,p.x,p.y,p.x+c*24,p.y+s*24,'#ffe48a',2)}
 }

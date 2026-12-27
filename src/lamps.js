@@ -1,8 +1,8 @@
-// Stage 2 big map, "ghosts mind the lamps". Two by two screens; the camera follows the hero.
+// The big map, floor 2 or 3 (S.plan.big), "ghosts mind the lamps". Two by two screens; the camera follows the hero.
 // A touched lamp burns six seconds. Ghosts replay every five, so a ghost that passes a lamp keeps it lit.
 // Round 1: three lamps lit together drop a chest (one free upgrade). Round 2: five lamps weaken the boss.
 // When the boss arrives, the doors shut around the current view and every coordinate moves back to one screen.
-let LAMPS=true; // false = the second floor is one plain screen, without lamps
+let LAMPS=true; // false = the big floor is one plain screen, without lamps
 const LAMP_LIFE=360,LAMP_LONG=660,LAMP_R=15;
 const roomBounds=(u=0)=>({l:left+37*u,r:S.w-13-37*u,t:topY+58*u,b:S.h-41-58*u});
 const inView=(q,pad=0)=>q.x>S.cam.x-pad&&q.x<S.cam.x+192+pad&&q.y>S.cam.y+24-pad&&q.y<S.cam.y+312+pad;
@@ -11,10 +11,10 @@ const lampLife=()=>S.style==='snake'||S.style==='guard'||S.lv[9]?LAMP_LONG:LAMP_
 const tiles=draw=>{for(let y=0;y<S.h-48;y+=288)for(let x=0;x<S.w;x+=192){g.save();g.translate(x,y);draw();g.restore()}};
 const wallFires=()=>S.big?[118,213,406,501].flatMap(y=>[6,S.w-7].map(x=>({x,y}))):[118,213].flatMap(y=>[6,185].map(x=>({x,y})));
 let bigWorld=null;
-function floorNow(){if(!S.big)return world.canvas;if(!bigWorld){bigWorld=cache(384,624);floorArt(bigWorld,384,624)}return bigWorld.canvas}
+function floorNow(){if(S.rule&&!onRoof())return ground(S.rule,S.big?384:192,S.big?624:336);if(!S.big)return world.canvas;if(!bigWorld){bigWorld=cache(384,624);floorArt(bigWorld,384,624)}return bigWorld.canvas}
 
 function lampStart(){
- S.big=LAMPS&&S.stage===2;S.w=S.big?384:192;S.h=S.big?624:336;S.cam=S.big?{x:96,y:144}:{x:0,y:0};S.lamps=[];S.lampAt=0;S.round=0;S.shut=0;S.chest=null;S.weak=false;
+ S.big=LAMPS&&S.stage===S.plan.big;S.w=S.big?384:192;S.h=S.big?624:336;S.cam=S.big?{x:96,y:144}:{x:0,y:0};S.lamps=[];S.lampAt=0;S.round=0;S.shut=0;S.chest=null;S.weak=false;
  if(!S.big)return;
  S.p.x+=S.cam.x;S.p.y+=S.cam.y;S.lampR=seed(mix(S.seed,21));S.lampAt=170
 }
@@ -82,6 +82,7 @@ function closeRoom(){
  // Experience from the rest of the map comes along instead of piling up on the walls.
  for(const o of S.orbs)if(inView(o))fit(o);else{S.xp+=o.v;o.life=0}S.orbs=S.orbs.filter(o=>o.life>0);
  for(const b of S.bags)if(b.point)fit(b.to);
+ S.balls.forEach(fit);S.line=[];S.hoops=[];S.load=S.load2=null;for(const e of S.echoes)e.load=null;S.queue=S.queue.filter(q=>q.k!=='hoop');
  [S.p,S.decoy,S.sweep,S.chest].forEach(fit);
  S.big=false;S.w=192;S.h=336;S.cam={x:0,y:0};S.lamps=[];S.lampAt=0;S.seal=null;S.b=roomBounds();
  S.shake=10;S.shut=S.tick;sfx('gate');buzz([30,30,30])

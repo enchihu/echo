@@ -1,17 +1,18 @@
 // ----- One rule per run: train something to the top, and it fuses by itself with everything else that is already there.
 // Three things at most reach the top. The third one makes it a three-in-one. Every hero has seven things to train, and any two of them fuse.
-// 0-18 are skills, 20-23 the four numbers (hearts, speed, attack, dodge). The first one is the hero's own skill.
+// 0-18 and 25-28 are skills, 20-23 the four numbers (hearts, speed, attack, dodge). The first one is the hero's own skill.
 const KIT={
  blade:[0,7,6,4,1,8,21],archer:[1,7,6,4,2,21,23],plague:[2,7,4,6,8,20,21],storm:[4,5,6,7,1,22,23],soul:[3,5,7,4,2,20,22],clock:[5,1,4,6,8,21,22],night:[6,1,2,4,5,22,23],rebel:[7,1,2,4,5,21,22],
- coach:[9,7,6,4,8,20,22],guide:[10,2,7,6,5,8,21],debt:[11,7,5,4,8,20,22],rider:[12,6,7,4,1,21,23],claw:[13,7,6,4,2,21,22],cat:[14,2,6,7,8,21,23],drill:[15,4,7,6,5,20,22],shy:[16,6,4,7,8,21,23],sub:[17,5,4,1,8,21,23],gacha:[18,1,4,6,7,22,23]
+ coach:[9,7,6,4,8,20,22],guide:[10,2,7,6,5,8,21],debt:[11,7,5,4,8,20,22],rider:[12,6,7,4,1,21,23],claw:[13,7,6,4,2,21,22],cat:[14,2,6,7,8,21,23],drill:[15,4,7,6,5,20,22],shy:[16,6,4,7,8,21,23],sub:[17,5,4,1,8,21,23],gacha:[18,1,4,6,7,22,23],
+ idol:[25,7,6,4,2,21,23],mover:[26,6,7,4,8,20,22],ball:[27,7,6,1,4,21,22],slack:[28,1,5,6,4,22,23]
 };
 const TOP3=3,FULL=3;
 // Three levels to the top. Inside, a skill still counts 1, 3, 5: every formula in the game was tuned for that.
 const RANK=[0,1,2,2,3,3],UP=[1,3,3,5,5,5];
-const kit=()=>KIT[S.hero],rank=c=>c<19?RANK[S.lv[c]]:S.stats[c-20],awake=()=>S.tops.length>=TOP3;
+const isSkill=c=>c<19||c>24&&c<40,kit=()=>KIT[S.hero],rank=c=>isSkill(c)?RANK[S.lv[c]]:S.stats[c-20],awake=()=>S.tops.length>=TOP3;
 // The hero's own skill is past the first level: small extra tricks of the helper heroes switch on.
 const adept=()=>S.lv[primary()]>2;
-const itemName=c=>c<19?TXT.skill[c]:TXT.stat[c-20][0],itemCol=c=>c<19?skills[c][1]:statColor[c-20],itemArt=c=>c<19?icons[c].canvas:statIcon(c-20);
+const itemName=c=>isSkill(c)?TXT.skill[c]:TXT.stat[c-20][0],itemCol=c=>isSkill(c)?skills[c][1]:statColor[c-20],itemArt=c=>isSkill(c)?icons[c].canvas:statIcon(c-20);
 // The same art, centred on a square, so skills and numbers line up side by side.
 function itemPic(c){const a=cache(24,24),q=itemArt(c),k=q.width>=24?1:min(22/q.width,22/q.height)>1.2?1.2:1,w=round(q.width*k),h=round(q.height*k);a.imageSmoothingEnabled=false;a.drawImage(q,round((24-w)/2),round((24-h)/2),w,h);return a.canvas}
 const keyOf=(a,b)=>a<b?a+'-'+b:b+'-'+a;
@@ -25,22 +26,25 @@ function roles(k,own=primary()){
 }
 const fuseName=k=>TXT.fuse[k][0],special=k=>!!TXT.fuse[k][2];
 // Sentences for the fusions that follow the shared rule: who is hit, and what the hero does an extra time.
-const HIT={0:'砍中的怪',1:'射中的怪',2:'中毒的怪',3:'吃分身時，旁邊的怪',4:'被電到的怪',5:'倒影打中的怪',6:'冰彈打中的怪',7:'被炸到的怪',9:'大分身碰到的怪',10:'追著分身走的怪',12:'餐袋撞到的怪',13:'被夾到的怪',14:'貓抓到的怪',15:'被震到的怪',16:'被你推開的怪',17:'代班打中的怪',18:'抽獎打中的怪'};
-const DOES={0:'多轉一圈大的',1:'往四周射出飛刀',2:'噴出一團毒霧',3:'炸開一圈，再狂暴 1 秒',4:'用雷劈旁邊的怪',5:'讓所有分身一起射一圈',6:'凍住旁邊的怪',7:'在腳邊爆炸一次',9:'讓大分身重踏一下',10:'讓每隻分身旁邊爆一下',11:'讓全場的怪痛一下',12:'多丟一包餐袋',13:'多放一個夾子',14:'讓所有貓馬上出手',15:'多震一拍',16:'把怪推開一次',17:'讓每隻分身多打一下',18:'多抽 1 次獎'};
-const COLD={3:1,7:3,9:3,10:2,13:2,15:3,16:1,17:1,18:1},cold=h=>COLD[h]||4,called=h=>'「'+TXT.skill[h]+'」';
+const HIT={0:'砍中的怪',1:'射中的怪',2:'中毒的怪',3:'吃分身時，旁邊的怪',4:'被電到的怪',5:'倒影打中的怪',6:'冰彈打中的怪',7:'被炸到的怪',9:'大分身碰到的怪',10:'追著分身走的怪',12:'餐袋撞到的怪',13:'被夾到的怪',14:'貓抓到的怪',15:'被震到的怪',16:'被你推開的怪',17:'代班打中的怪',18:'抽獎打中的怪',25:'被圈住的怪',26:'被冰箱撞到的怪',27:'被球打中的怪',28:'被你震開的怪'};
+const DOES={0:'多轉一圈大的',1:'往四周射出飛刀',2:'噴出一團毒霧',3:'炸開一圈，再狂暴 1 秒',4:'用雷劈旁邊的怪',5:'讓所有分身一起射一圈',6:'凍住旁邊的怪',7:'在腳邊爆炸一次',9:'讓大分身重踏一下',10:'引爆每隻分身周圍的區域',11:'攻擊全場的怪',12:'多丟一包餐袋',13:'多放一個夾子',14:'讓所有貓馬上出手',15:'多震一拍',16:'把怪推開一次',17:'讓每隻分身多打一下',18:'多抽 1 次獎',25:'在身邊畫一圈',26:'讓冰箱甩一大圈',27:'多踢一顆球',28:'讓旁邊的怪睡著'};
+const COLD={3:1,7:3,9:3,10:2,13:2,15:3,16:1,17:1,18:1,25:2,26:3,27:2,28:1},cold=h=>COLD[h]||4,called=h=>'「'+TXT.skill[h]+'」';
 const SAYS={
- 7:h=>HIT[h]+'腳下會起火，連旁邊的怪一起燒',6:h=>called(h)+(cold(h)>1?'每打中 '+cold(h)+' 下，就':'打中怪，就會')+'放出寒氣，凍住旁邊的怪',4:h=>HIT[h]+'會漏電，再電旁邊 2 隻',2:h=>HIT[h]+'會中毒，還會傳給旁邊的怪',
+ 7:h=>HIT[h]+'腳下起火，燒傷周圍的怪',6:h=>called(h)+(cold(h)>1?'每打中 '+cold(h)+' 下，就':'打中怪，就會')+'放出寒氣，凍住旁邊的怪',4:h=>HIT[h]+'會導電，再電附近 2 隻',2:h=>HIT[h]+'會中毒，還會傳給旁邊的怪',
  1:h=>HIT[h]+'身上會噴出 6 把飛刀',5:h=>called(h)+'打中怪時，倒影會再打旁邊一隻',8:h=>'星盾破掉時，會'+DOES[h]+'。打中怪，星盾也會早點回來',
- 20:h=>called(h)+'每打倒 25 隻怪，就回 1 顆心',21:h=>'每跑一小段路，就會'+DOES[h],22:h=>called(h)+'每第 6 下是重擊，震傷一整圈的怪',23:h=>'每次閃過攻擊，就會'+DOES[h]
+ 20:h=>called(h)+'每打倒 25 隻怪，就回 1 顆心',21:h=>'每跑一段路就'+DOES[h],22:h=>called(h)+'每 6 下重擊一次，震傷附近的怪',23:h=>'每次閃過攻擊，就會'+DOES[h]
 };
 const fuseSay=(k,own)=>{if(special(k))return TXT.fuse[k][2];const [h,e]=roles(k,own);return SAYS[e](h)};
 // The name of three things at the top: two signs plus the hero's own word, or all three signs.
 const MARK={7:'火',6:'冰',4:'雷',2:'毒',1:'刀',5:'鏡',8:'盾',20:'血',21:'風',22:'力',23:'閃'},MARKS=[21,6,4,2,7,1,5,22,23,20,8];
-const WORD={blade:'斬',archer:'箭',plague:'毒',storm:'雷',soul:'鍋',clock:'影',night:'彈',rebel:'爆',coach:'槓',guide:'團',debt:'單',rider:'餐',claw:'爪',cat:'喵',drill:'操',shy:'退',sub:'班',gacha:'抽'};
+const WORD={blade:'斬',archer:'箭',plague:'毒',storm:'雷',soul:'鍋',clock:'影',night:'彈',rebel:'爆',coach:'槓',guide:'團',debt:'單',rider:'餐',claw:'爪',cat:'喵',drill:'操',shy:'退',sub:'班',gacha:'抽',idol:'粉',mover:'箱',ball:'球',slack:'魚'};
 function trioName(list=S.tops,h=S.hero){
  const own=KIT[h][0],s=MARKS.filter(c=>c!==own&&list.includes(c)).map(c=>MARK[c]).join('').replace('冰毒','寒毒').replace('風冰','風雪').replace('火血','熱血');
  return list.includes(own)?s+'雙'+WORD[h]:s+'三合一'
 }
+// Pairs with an effect of their own suit each other: each one makes every hit stronger, two of them count at most.
+// This is what separates a run with a plan from one that takes any card.
+const MATCH={amp:1,most:2},matches=(list=S.tops)=>{let n=0;for(const a of list)for(const b of list)if(a<b&&TXT.fuse[a+'-'+b]&&special(a+'-'+b))n++;return min(MATCH.most,n)};
 // Three in one: the hero's own skill goes off by itself, in ticks.
 const EVERY={gacha:240,debt:180,shy:150,soul:150},every=h=>EVERY[h]||120,wakeSay=(h=S.hero)=>'每 '+every(h)/60+' 秒自動'+DOES[KIT[h][0]];
 // After any pick: whatever has just reached the top fuses with everything that was there before.
@@ -48,7 +52,7 @@ function fuseUp(){
  for(const c of kit())if(rank(c)>=FULL&&!S.tops.includes(c))S.tops.push(c);
  for(const a of S.tops)for(const b of S.tops)if(a<b&&!S.fuse.includes(a+'-'+b)&&TXT.fuse[a+'-'+b]){S.fuse.push(a+'-'+b);SAVE.tally['x-'+a+'-'+b]=1}
  const c=S.carry={};for(const k of S.fuse)if(!special(k)){const [h,e]=roles(k);(c[h]??=[]).push(e)}
- S.trio=S.tops.filter(c=>c!==primary())
+ S.trio=S.tops.filter(c=>c!==primary());S.match=matches()
 }
 const carriers=e=>Object.keys(S.carry).filter(h=>S.carry[h].includes(e)).map(Number);
 // ----- What a fusion adds to a hit. Never triggers itself.
@@ -94,7 +98,11 @@ function proc(s,big){
  case 15:{const from=[p,...S.echoes];for(const z of from)blast(z,big?52:38,'#8fb8ff');for(const e of live){const n=from.filter(z=>at(e,z)<(big?52:38)+e.r).length;if(n){damage(e,d*(1+.25*min(3,n-1)),n>1,15);shove(e,p,3)}}break}
  case 16:S.gas=max(S.gas,big?180:100);release(p,false);break;
  case 17:for(const e of S.echoes.slice(0,big?6:4))relayShot(e,17,d*1.2);break;
- case 18:S.queue.push({t:S.tick+1,k:'pull'});break
+ case 18:S.queue.push({t:S.tick+1,k:'pull'});break;
+ case 25:{const r=big?66:44;hoop(Array.from({length:14},(_,i)=>({x:p.x+r*cos(i*TAU/14),y:p.y+r*sin(i*TAU/14)})),d,false,true);break}
+ case 26:{const r=big?70:48;for(const e of live)if(at(e,p)<r+e.r){damage(e,d,false,26);shove(e,p,8)}blast(p,r,'#dfe8ff');if(S.load){const o=S.load,k=at(o,p)||1;o.px=o.x+(o.y-p.y)/k*6;o.py=o.y-(o.x-p.x)/k*6}break}
+ case 27:for(let i=0;i<(big?3:1);i++){const o={x:p.x+i*6-6,y:p.y-4,vx:0,vy:0,cool:0,chain:0,chainAt:0,by:p,hits:[],tmp:110};S.balls.push(o);const l=[...live].sort((a,b)=>at(a,p)-at(b,p))[i];if(l){const a=Math.atan2(l.y-o.y,l.x-o.x);o.vx=cos(a)*5;o.vy=sin(a)*5;o.chain=1;o.cool=S.tick+30}}break;
+ case 28:chillOut(p,big?80:54,big?110:70);for(const e of live)if(at(e,p)<(big?80:54)+e.r)damage(e,d*.6,false,28);break
  }
 }
 const procs=(e,big)=>{for(const s of carriers(e)){proc(s,big);shout(keyOf(s,e),fuseName(keyOf(s,e))+'！')}};
@@ -117,7 +125,7 @@ function fuseStep(p,t){
 // What fusions add to every hit.
 function fuseAmp(echo,src){
  let k=1;if(!S.fuse.length)return 1;
- if(awake()&&src===primary())k*=1.3;if(S.shield&&fused('8-22'))k*=1.35;if(fused('20-22'))k*=1+.04*S.hp;if(S.runUp>60&&fused('21-22'))k*=1.3;
+ k*=1+MATCH.amp*S.match;if(S.shield&&fused('8-22'))k*=1.35;if(fused('20-22'))k*=1+.04*S.hp;if(S.runUp>60&&fused('21-22'))k*=1.3;
  if(S.counter>0)k*=2;if(S.fed>0)k*=1.5;if(S.debt&&!S.debt.done){if(fused('11-22'))k*=1.6;if(echo&&fused('5-11'))k*=2}
  return k
 }
@@ -131,12 +139,13 @@ function trioBar(el){
 function pairNote(c){
  const r=rank(c),top=S.tops;
  if(r===FULL-1){
- if(top.length===2)return '★ 選這張就三合一：'+trioName([...top,c])+'，'+wakeSay();
- if(top.length===1){const k=keyOf(top[0],c);return '★ 選這張就合體：'+fuseName(k)+'，'+fuseSay(k)}
+ if(top.length===2)return '★ 選這張就三合一'+(matches([...top,c])>S.match?'，又一組絕配，傷害再多一倍：':'：')+trioName([...top,c])+'，'+wakeSay();
+ if(top.length===1){const k=keyOf(top[0],c);return '★ 選這張就'+(special(k)?'絕配合體，傷害多一倍：':'合體：')+fuseName(k)+'，'+fuseSay(k)}
  return '★ 選這張就練滿'
  }
  if(awake())return null;
- const mate=top.find(q=>q!==c)??kit().filter(q=>q!==c&&rank(q)).sort((a,b)=>rank(b)-rank(a))[0];if(mate===undefined)return null;
+ const suits=q=>special(keyOf(q,c)),best=l=>l.find(suits)??l[0],mate=best(top.filter(q=>q!==c))??best(kit().filter(q=>q!==c&&rank(q)).sort((a,b)=>rank(b)-rank(a)));if(mate===undefined)return null;
+ if(suits(mate))return '和「'+itemName(mate)+'」是絕配：都練滿，傷害多一倍';
  return '練滿後和「'+itemName(mate)+'」合體：'+fuseName(keyOf(mate,c))
 }
 // ----- Four numbers per hero, shown as cells on the hero page. A stat card adds one cell for the rest of the run.

@@ -17,7 +17,11 @@ const PATHS={
  drill:['snake','rush','party','guard','boss'],
  shy:['guard','slow','boss','timed','rush'],
  sub:['rush','boss','guard','slow','party'],
- gacha:['party','guard','rush','timed','slow']
+ gacha:['party','guard','rush','timed','slow'],
+ idol:['rush','party','slow','timed','flat'],
+ mover:['party','flat','rush','slow','snake'],
+ ball:['rush','party','guard','timed','slow'],
+ slack:['guard','rush','boss','slow','party']
 };
 const primary=()=>HEROES[S.hero].pool[0];
 function styleCard(key){
@@ -35,7 +39,7 @@ function draw3(reRoll){
  let wild=[];
  if(special){
   wild=TXT.mod.map((_,i)=>i).filter(i=>!S.mods.includes(i)&&!(i===4&&S.hpMax<=3)&&!(i===8&&open.length<2)
-   &&!(i===2&&(mod(3)||['rider','guide','rebel'].includes(S.hero)))&&!(i===3&&mod(2))
+   &&!(i===2&&(mod(3)||['rider','guide','rebel','idol','mover','ball'].includes(S.hero)))&&!(i===3&&(mod(2)||S.hero==='slack'))
    &&!([2,3,10].includes(i)&&S.style==='boss')&&!(i===6&&S.style==='slow')&&!(i===11&&S.hero==='shy')).map(i=>40+i);
   // A new way for the ghosts to behave, at most one per run.
   const ways=S.style?[]:PATHS[S.hero].filter(k=>!(k==='boss'&&[2,3,10].some(mod))&&!(k==='slow'&&mod(6))).map(k=>60+SK.indexOf(k));

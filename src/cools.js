@@ -9,6 +9,7 @@ function coolOf(i){
  if(i===17)return waiting(S.subAt-t,subWait());
  if(i===16)return {u:1-S.gas/180};
  if(i===18)return {u:1-S.pull/pullNeed(l),n:max(1,pullNeed(l)-S.pull),kills:true};
+ if(i===28)return S.napping?{u:0,on:true}:S.nap>=napMax()?{u:0}:{u:1-S.nap/napMax()};
  if(i===7&&l>4)return waiting(S.boomAt-t,480);
  if(i===9&&l>4)return cycle(300,150);
  if(i===14&&l>4&&S.cats.length>=5)return cycle(480,240);
