@@ -49,7 +49,7 @@ window.checkRoutes=function(){
     case 'rush':e.onResonantSpawn(g);ok(s.shots.length===8,'rush');break;
     case 'slow':e.onResonantSpawn(g);ok(s.hostile.length===1,'slow');break;
     case 'snake':e.resonate(60);ok(s.arcs.length&&target.hp<100,'snake');break;
-    case 'timed':e.updateEchoes(360);ok(!s.echoes.length&&xp.by===p,'timed');break;
+    case 'timed':e.updateEchoes(480);ok(!s.echoes.length&&xp.by===p,'timed');break;
     case 'flat':e.resonate(180);ok(target.hp<100,'flat');break;
     case 'party':e.resonate(120);ok(target.x>p.x+12,'party');break;
     case 'guard':e.shoot(g,true);ok(s.shots.some(b=>b.pier===1),'guard');break;

@@ -10,12 +10,14 @@ const stub=()=>{const own=new Map(),f=function(){};const p=new Proxy(f,{
 const ids={},el=id=>ids[id]??=stub(),win=globalThis;
 const define=(k,v)=>Object.defineProperty(win,k,{value:v,writable:true,configurable:true});
 define('window',win);define('document',new Proxy({},{get:(_,k)=>k==='getElementById'?el:k==='createElement'?()=>stub():k==='querySelectorAll'?()=>[]:k==='hidden'?false:k==='visibilityState'?'visible':(ids['$'+String(k)]??=stub())}));
-define('localStorage',{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)});
+// The first two runs of a new player are gentler; measurements must not include that. GUIDE=1 keeps it.
+if(!process.env.GUIDE){store.set('echo.guide','2');store.set('echo.stick','1')}
+define('localStorage',{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k),clear:()=>store.clear()});
 define('location',{hash:process.env.HASH||'',search:process.env.FLAT?'?flat':'',href:'http://localhost/',origin:'http://localhost',protocol:'http:'});
 define('history',{replaceState:(a,b,u)=>{const i=String(u).indexOf('#');location.hash=i<0?'':String(u).slice(i)}});
 define('navigator',{});define('matchMedia',()=>({matches:false,addEventListener(){}}));define('addEventListener',()=>{});define('requestAnimationFrame',()=>0);define('innerWidth',375);define('innerHeight',812);define('devicePixelRatio',1);define('Image',function(){return stub()});define('getComputedStyle',()=>stub());define('ResizeObserver',function(){return stub()});
 define('require',require);const real=setTimeout;define('setTimeout',(f,ms,...a)=>real(f,Math.min(ms||0,0),...a));
 const s=fs.readFileSync(path.join(dir,'test.html'),'utf8'),a=s.lastIndexOf('<script');
 (0,eval)(s.slice(s.indexOf('>',a)+1,s.lastIndexOf('</script>')));
-for(const f of ['bot.js','sim.js','bosses.js','routes.js'])(0,eval)(fs.readFileSync(path.join(dir,f),'utf8'));
+for(const f of ['bot.js','sim.js','bosses.js','routes.js','checks.js'])(0,eval)(fs.readFileSync(path.join(dir,f),'utf8'));
 const code=process.argv[2];if(code)(async()=>{const r=await (0,eval)('(async()=>{'+code+'\n})()');if(r!==undefined)console.log(typeof r==='string'?r:JSON.stringify(r,null,1));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

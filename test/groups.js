@@ -1,0 +1,4 @@
+// The four players every balance change is measured with. node test/groups.js [seeds] [extra options as JSON]
+const {execFileSync}=require('child_process'),path=require('path'),seeds=+process.argv[2]||3,extra=JSON.parse(process.argv[3]||'{}');
+const slow={lag:24,every:8,noise:1.1},G={'會閃＋照流派選':{pathFirst:true},'會閃＋亂選':{chooser:'random'},'手慢＋照流派選':{...slow,pathFirst:true},'手慢＋亂選（新手）':{...slow,chooser:'random'},'閉眼繞圈':{circle:true,pathFirst:true}};
+for(const [name,o] of Object.entries(G)){if(extra.only&&!name.includes(extra.only))continue;console.log('=== '+name);console.log(execFileSync(process.execPath,[path.join(__dirname,'many.js'),JSON.stringify({seeds,by:extra.by||[],pre:extra.pre||'__e.LAMPS=false;',opts:{...o,...extra.opts},procs:extra.procs||8,from:extra.from||0,heroes:extra.heroes})],{encoding:'utf8',maxBuffer:1e8}).trim())}
