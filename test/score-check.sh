@@ -1,0 +1,1 @@
+node test/node.js "const b=JSON.parse(require('fs').readFileSync('test/baseline-v1.9.json','utf8'));let same=0,bad=[];for(const h of __e.HK)[77,154].forEach((seed,i)=>{const s=runBot({seed,first:h,lag:12,every:6,noise:.8,door:'safe',pathFirst:true}).score;s===b[h][i]?same++:bad.push([h,seed,s,b[h][i]])});return {same,bad}"

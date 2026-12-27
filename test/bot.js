@@ -13,7 +13,7 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
   const S=e.S,m=e.mode;
   if(m==='won'&&late&&S.won&&!S.over){e.free();e.workLate();continue}
   if(m==='won'||m==='lost')break;
-  if(m==='level'&&chooser){const o=S.options;e.select(chooser==='random'?Math.floor(rnd()*o.length):chooser==='spread'?o.map((v,i)=>[v<24?e.rank(v):v>=80?0:3,i]).sort((a,b)=>a[0]-b[0])[0][1]:chooser(S,rnd));continue}
+  if(m==='level'&&chooser){const o=S.options;e.select(chooser==='random'?Math.floor(rnd()*o.length):chooser==='spread'?o.map((v,i)=>[v<40&&v!==24?e.rank(v):v>=80?0:3,i]).sort((a,b)=>a[0]-b[0])[0][1]:chooser(S,rnd));continue}
   if(m==='level'){prio=given||wish(e,S,pathFirst,aim);const o=S.options;let k=0,b=99;o.forEach((v,i)=>{const r=prio.indexOf(v),s=v>=90?rnd():v>=80?(prize==='up'?(v===80?0:1):prize==='loot'?(v===80?1:0):rnd()):v>=40?(wild?(v===44&&S.hpMax<5?60:-.5+rnd()):70):v===24?40:r<0?50:e.rank(v)===2?-1:r;if(s<b){b=s;k=i}});e.select(k);continue}
   if(m==='clear'){log.stage.push(+(S.tick/60).toFixed(0));log.boss.push(S.bossKind);log.bossAt.push(+((S.tick-bossStart)/60).toFixed(0));e.free();e.enterDoor(door==='risk'?1:door==='safe'?0:rnd()<.5?0:1);log.rule.push(e.S.rule);continue}
   if(m!=='run')break;
@@ -31,6 +31,11 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
    let pull=.55;
    if(S.hp<S.hpMax){let g=null,gd=130;for(const o of S.hearts){const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<gd){gd=d;g=o}}if(g){tx=g.x;ty=g.y;pull=.8}}
    if(safe&&god){let g=null,gd=1e9;for(const o of S.enemies){const d=Math.hypot(o.x-p.x,o.y-p.y);if(o.hp>0&&d<gd){gd=d;g=o}}if(g){tx=g.x;ty=g.y}}
+   // Heroes who fight with the way they walk. A plain try at it, slower and rounder than a person would.
+   const foes_=S.enemies.filter(o=>o.hp>0&&Math.hypot(o.x-p.x,o.y-p.y)<80);
+   if(S.lv[25]&&foes_.length&&S.hp>1&&!safe){let b=null,v=0;for(const o of foes_){const k=foes_.filter(z=>Math.hypot(z.x-o.x,z.y-o.y)<26).length*2-Math.hypot(o.x-p.x,o.y-p.y)/40;if(k>v){v=k;b=o}}if(b){const r=20+b.r,a=Math.atan2(p.y-b.y,p.x-b.x),d=Math.hypot(p.x-b.x,p.y-b.y),w=a+(d>r*1.5?.35:.75);tx=b.x+Math.cos(w)*r;ty=b.y+Math.sin(w)*r;pull=2.6}}
+   if(S.lv[27]&&S.balls.length&&!safe){const o=[...S.balls].sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0],d=Math.hypot(o.x-p.x,o.y-p.y);if(d<60&&S.tick>=o.cool){tx=o.x+o.vx*6;ty=o.y+o.vy*6;pull=1.1}}
+   const rest=S.lv[28]&&!safe&&(S.napping?S.nap>8:S.nap>=e.napMax()*.8&&(S.enemies.filter(o=>o.hp>0&&Math.hypot(o.x-p.x,o.y-p.y)<44+o.r).length>1||S.hostile.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<40)))&&!S.enemies.some(o=>o.hp>0&&Math.hypot(o.x-p.x,o.y-p.y)<o.r+9);
    // Red areas: walk to the nearest spot that stays clear, and do not walk into one.
    const Z=blind||S.god>20?[]:S.zones.filter(z=>z.hit>S.tick&&z.hit-S.tick<95),bad=(x,y,s=-6)=>{let n=0;for(const z of Z)if(e.inZone(z,{x,y},s))n+=1+40/(z.hit-S.tick+4);return n};let hold=false;
    if(Z.length){let q=null,v=1e9;for(const d of [0,10,20,32,46,62,80,110])for(let i=0;i<(d?16:1);i++){const x=p.x+Math.cos(i*Math.PI/8)*d,y=p.y+Math.sin(i*Math.PI/8)*d;if(x<S.b.l||x>S.b.r||y<S.b.t||y>S.b.b)continue;const w=bad(x,y)*200+d;if(w<v){v=w;q=[x,y,d]}}
@@ -38,7 +43,7 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
    if(hold)pull=0;
    const d=Math.hypot(tx-p.x,ty-p.y)||1;vx+=(tx-p.x)/d*pull;vy+=(ty-p.y)/d*pull;
    for(const [w,s] of [[p.x-S.b.l,1],[S.b.r-p.x,-1]])if(w<24)vx+=s*(1-w/24)*1.5;for(const [w,s] of [[p.y-S.b.t,1],[S.b.b-p.y,-1]])if(w<24)vy+=s*(1-w/24)*1.5;
-   vx+=(rnd()-.5)*noise;vy+=(rnd()-.5)*noise;if(circle){vx=-Math.sin(S.tick/75);vy=Math.cos(S.tick/75)*1.3}if(stand&&(stand===true||S.stage>=stand))vx=vy=0;const g=Math.hypot(vx,vy);buf.push(g>.1?{ox:0,oy:0,x:vx/g*12,y:vy/g*12}:null)
+   vx+=(rnd()-.5)*noise;vy+=(rnd()-.5)*noise;if(circle){vx=-Math.sin(S.tick/75);vy=Math.cos(S.tick/75)*1.3}if(stand&&(stand===true||S.stage>=stand))vx=vy=0;if(rest&&!Z.length)vx=vy=0;const g=Math.hypot(vx,vy);buf.push(g>.1?{ox:0,oy:0,x:vx/g*12,y:vy/g*12}:null)
   }
   if(buf.length>Math.floor(lag/every)+1)buf.shift();e.inp=buf[0]||null;e.step();
   {const s=e.S,z=s.over?5:s.stage;timeAt[z]++;killAt[z]+=s.kills-kills;kills=s.kills;while(levelAt.length<s.level-1)levelAt.push(+(s.elapsed/60).toFixed(0))}

@@ -19,5 +19,5 @@ define('navigator',{});define('matchMedia',()=>({matches:false,addEventListener(
 define('require',require);const real=setTimeout;define('setTimeout',(f,ms,...a)=>real(f,Math.min(ms||0,0),...a));
 const s=fs.readFileSync(path.join(dir,'test.html'),'utf8'),a=s.lastIndexOf('<script');
 (0,eval)(s.slice(s.indexOf('>',a)+1,s.lastIndexOf('</script>')));
-for(const f of ['bot.js','sim.js','bosses.js','routes.js','checks.js'])(0,eval)(fs.readFileSync(path.join(dir,f),'utf8'));
-const code=process.argv[2];if(code)(async()=>{const r=await (0,eval)('(async()=>{'+code+'\n})()');if(r!==undefined)console.log(typeof r==='string'?r:JSON.stringify(r,null,1));process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});
+for(const f of ['bot.js','sim.js','bosses.js','routes.js','checks.js','places.js'])(0,eval)(fs.readFileSync(path.join(dir,f),'utf8'));
+const code=process.argv[2];if(code)(async()=>{const r=await (0,eval)('(async()=>{'+code+'\n})()');if(r===undefined)process.exit(0);process.stdout.write((typeof r==='string'?r:JSON.stringify(r,null,1))+'\n',()=>process.exit(0))})().catch(e=>{console.error(e);process.exit(1)});

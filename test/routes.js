@@ -2,8 +2,8 @@
 window.checkRoutes=function(){
  const e=__e,ok=(v,msg)=>{if(!v)throw Error(msg)},wild=c=>c>=40&&c<80,owner={};
  let total=0,tests=0,met=0,ways=0,steer=0,held=0;for(const h of e.HK){const a=e.HEROES[h].pool[0];owner[a]=h}
- // A signature skill belongs to one hero. Only the nine common ones can be trained by others.
- for(const h of e.HK)ok(e.KIT[h].slice(1).every(c=>c<9&&c!==3||c>19&&c<24)&&e.KIT[h].filter(c=>c>19).length<=2,'odd kit '+h);
+ // A signature skill belongs to one hero. Only the nine common ones can be trained by others. 25 and up are signatures too.
+ for(const h of e.HK)ok(e.KIT[h].slice(1).every(c=>c<9&&c!==3||c>19&&c<24)&&e.KIT[h].filter(c=>c>19&&c<24).length<=2,'odd kit '+h);
  for(const k of e.HK){
    const K=e.KIT[k],a=K[0];
    for(const style of [null,...e.PATHS[k]])for(const seed of [37,77,154,231,308]){
@@ -13,13 +13,13 @@ window.checkRoutes=function(){
        s.level=level;s.gift=gift;s.rolls=1;s.options=e.draw3(false);const rolled=(s.rolls=0,e.draw3(true)),open=e.openList(),w=!gift&&level>=5&&(level-5)%4===0;
        for(const q of [s.options,rolled]){
          total++;ok(q.length<=3&&q.length>0&&new Set(q).size===q.length,'unique '+q);ok(q.length===3||open.length<3,'three cards '+k+' '+q);ok(q.filter(wild).length===+w,'schedule '+level+' '+q);
-         for(const c of q){if(c<24)ok(open.includes(c),'foreign '+k+' '+c);if(c>=60&&c<80){ways++;ok(!style&&e.PATHS[k].includes(e.SK[c-60]),'way '+k)}}
+         for(const c of q){if(c<40&&c!==24)ok(open.includes(c),'foreign '+k+' '+c);if(c>=60&&c<80){ways++;ok(!style&&e.PATHS[k].includes(e.SK[c-60]),'way '+k)}}
          // From the third level up on, two cards carry on what was started, as long as there is anything to carry on.
-         if((level>3||gift)&&!w){held++;const g=open.filter(e.rank).length;ok(q.filter(c=>c<24&&e.rank(c)).length>=Math.min(2,g),'nothing to carry on '+k+' '+q);steer++}
+         if((level>3||gift)&&!w){held++;const g=open.filter(e.rank).length;ok(q.filter(c=>c<40&&c!==24&&e.rank(c)).length>=Math.min(2,g),'nothing to carry on '+k+' '+q);steer++}
          // A card that fuses or awakens says so.
-         for(const c of q)if(c<24&&e.rank(c)===2){met++;const n=e.pairNote(c);ok(n&&n.includes(['練滿','合體','三合一'][s.tops.length]),'note '+k+c)}
+         for(const c of q)if(c<40&&c!==24&&e.rank(c)===2){met++;const n=e.pairNote(c);ok(n&&n.includes(['練滿','合體','三合一'][s.tops.length]),'note '+k+c)}
        }
-       R=(Math.imul(R,1664525)+1013904223)>>>0;const c=s.options.filter(c=>c<24);if(c.length)e.gain(c[R%c.length])
+       R=(Math.imul(R,1664525)+1013904223)>>>0;const c=s.options.filter(c=>c<40&&c!==24);if(c.length)e.gain(c[R%c.length])
      }
      ok(s.tops.length<=3,'past three')
    }

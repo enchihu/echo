@@ -19,7 +19,8 @@ window.fitResult=async function(){
  let r,k=0;do r=runBot({seed:78+k,first:'plague',lag:12,every:6,noise:.8,door:'safe',pathFirst:true});while(r.mode!=='won'&&++k<6);if(r.mode!=='won')return 'no run was won';const S=e.S;
  for(const kind of ['won','lost','late'])for(const got of [0,1,3,6])for(const rival of [null,{nick:'一二三四五六七八',score:9999999,hero:'blade'}])for(const coins of [0,150,99999999]){
   e.RIVAL=rival;S.got=ids.slice(0,got);S.over=kind==='late'?1:0;S.offWork=kind==='late';e.mode=kind==='lost'?'lost':'won';if(kind==='lost')S.won=0;else S.won=99999;S.score=9999999;S.kills=9999;S.hits=9999;S.gods=99;S.cause='king';S.crowned=got>3;S.before=got?1700:0;e.SAVE().coins=coins;e.SAVE().own=['blade','archer'];
-  e.panel();await wait();n++;const b=p.getBoundingClientRect();low=Math.max(low,b.bottom);if(p.querySelector('.cut'))tight++;if(p.style.zoom)zoomed++;
+  e.panel();await wait();n++;const b=p.getBoundingClientRect();
+  for(const q of p.querySelectorAll('#twin button,#again'))if(q.offsetParent){const c=q.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(q);const k=r.getBoundingClientRect();if(k.left<c.left+3||k.right>c.right-3)bad.push(kind+' label too wide '+q.id)}low=Math.max(low,b.bottom);if(p.querySelector('.cut'))tight++;if(p.style.zoom)zoomed++;
   const tag=[kind,got,rival?'rival':'',coins].join(' ');if(b.top<-1||b.bottom>innerHeight+1||p.scrollHeight>p.clientHeight+1)bad.push(tag+' '+Math.round(b.top)+'..'+Math.round(b.bottom)+' scroll '+(p.scrollHeight-p.clientHeight));
   for(const q of p.querySelectorAll('.stats,.bag,.chips,#got,#earn,#twin,#links,#duel,#quip,#heading,strong'))if(q.offsetParent){const c=q.getBoundingClientRect(),k=[...q.children].map(z=>z.getBoundingClientRect()).filter(z=>z.width);if(c.right>b.right+1||c.left<b.left-1||k.some(z=>z.right>b.right-2||z.left<b.left+2))bad.push(tag+' wide '+(q.id||q.className||q.tagName))}
  }
