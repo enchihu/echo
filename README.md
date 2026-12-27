@@ -8,7 +8,7 @@
 - 修改後執行 `python3 build.py`，會重新產生 `index.html`（請勿直接修改 `index.html`）
 - 建置時會合併成單一網頁的檔案：
   - 美術與聲音：`art.js`、`boss.js`、`emblems.js`、`sound.js`、`echo.mp3`
-  - 玩法：`route.js`（流派路線）、`packs.js`（怪群）、`god.js`（無敵與覺醒）、`finale.js`（頂樓、通關、加班）、`hearts.js`（愛心）、`lamps.js`（第 2 層的燈）
+  - 玩法：`route.js`（流派與抽卡）、`kinds.js`（招式類別、同類加成、每局開放的招式）、`packs.js`（怪群）、`god.js`（無敵與覺醒）、`finale.js`（頂樓、通關、加班）、`hearts.js`（愛心）、`lamps.js`（第 2 層的燈）
   - 其他：`medals.js`（成就）、`teach.js`（移動教學）、`save.js`（存檔）
 - 開場贈送金幣：`build.py` 的 `GIFT`，設成 0 就是從零開始
 - 第 2 層的點燈玩法：`src/lamps.js` 的 `LAMPS`，改成 `false` 就變回一般關卡
@@ -20,5 +20,5 @@
 - `node test/node.js "return checkAll()"`：規則檢查（Boss 不重複、同一局結果相同、通關紀錄、連結、加班）
 - `node test/node.js "return checkRoutes()"`：選牌與流派路線
 - `node test/groups.js`：五種玩家的通關率
-- `test/baseline-v1.0.json`：各角色的基準分數
+- `test/baseline-v1.5.json`：各角色的基準分數（舊版在 `baseline-v1.0.json`）
 - 也可以用本機伺服器開 `test/check.html`
