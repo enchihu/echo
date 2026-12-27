@@ -22,7 +22,6 @@ function slotList(){
  const list=[],t=S.tick;
  if(S.hero==='night'){const full=720-120*S.pas;list.push({key:'hide',cool:S.hide>0?{u:0,on:true}:waiting(full-t%full,full),art:[hideIcon()]})}
  S.lv.forEach((n,i)=>{if(n)list.push({key:i,n,cool:coolOf(i),art:[icons[i].canvas]})});
- for(const k of S.fuse){const [a,b]=k.split('-');list.push({key:k,cool:k==='6-8'?cycle(360,180):null,art:[icons[a].canvas,icons[b].canvas]})}
  return list
 }
 function slotRow(){
@@ -30,10 +29,9 @@ function slotRow(){
  for(const q of list){
  const y=331,c=q.cool;
  if(typeof q.key==='number'){
- if(isGold(q.key))box(g,x-1,329,z+2,1,'#ffd45a');
  if(q.n>4)box(g,x-1,330,z+2,16,'#8a5a18')
  }
- if(q.art[1]){g.drawImage(q.art[0],x,y-1,z-4,z-4);g.drawImage(q.art[1],x+4,y+3,z-4,z-4)}else g.drawImage(q.art[0],x,y+(14-z)/2,z,z);
+ g.drawImage(q.art[0],x,y+(14-z)/2,z,z);
  if(c){
  if(c.u>0){
  const h=ceil(14*c.u);box(g,x,y,z,h,'#060a1ea6');if(h<14)box(g,x,y+h-1,z,1,c.kills?'#ffd45a':'#9fd8ff');lit[q.key]=0;
@@ -44,9 +42,9 @@ function slotRow(){
  if(c.on||hot)for(const [a,b,w,h] of [[-1,-1,z+2,1],[-1,14,z+2,1],[-1,0,1,14],[z,0,1,14]])box(g,x+a,y+b,w,h,c.on?'#9fd8ff':'#ffffff')
  }
  }
- if(q.art[1])box(g,x,348,z+1,1,['#ff6d84','#ffd45a','#7dffb0','#6cd9ff','#c98bff'][floor(S.tick/8)%5]);
- else if(q.n>4)box(g,x,347,z,2,S.tick%60<30?'#ffd45a':'#fff3b0');
- else if(q.n)for(let j=0;j<q.n;j++)box(g,x+round(j*z/4.7),347,z>12?2:1,2,skills[q.key][1]);
+ // Three dots while training; a gold bar at the top level, changing colours once it has fused.
+ if(q.n>4)box(g,x,347,z,2,S.tops.length>1?['#ff6d84','#ffd45a','#7dffb0','#6cd9ff','#c98bff'][floor(S.tick/10)%5]:'#ffd45a');
+ else if(q.n)for(let j=0;j<3;j++)box(g,x+round(j*z/3),347,z>11?3:2,2,j<RANK[q.n]?skills[q.key][1]:'#2b3760');
  x+=step
  }
 }

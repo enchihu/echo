@@ -61,7 +61,7 @@ function nums(now,before){
 }
 const LAW={feast:['orb'],night:['moon'],ice:['ice'],seal:['dmg','no'],shrink:['squeeze'],grudge:['bad']},lawSign=k=>sign(LAW[k][0],!!LAW[k][1]);
 // What the game is, for anyone who opens it for the first time. Shown in the settings sheet.
-const HOWTO=[['boot','按住拖曳移動，角色會自動攻擊'],['ghost','每 5 秒出現一隻分身，沿著你走過的路打怪'],['orb','撿綠色光點升級，三張卡挑一張'],['card','首次升級選流派。每拿一張金框卡亮 1 格，3 格變強，6 格覺醒'],['skull','打贏這層的 Boss 就能上樓'],['crown','打贏 4 樓的 Boss 就通關']];
+const HOWTO=[['boot','按住拖曳移動，角色會自動攻擊'],['ghost','每 5 秒出現一隻分身，沿著你走過的路打怪'],['orb','撿綠色光點升級，三張卡挑一張'],['card','每招 3 級就練滿：練滿 2 招會合體，練滿 3 招就覺醒'],['skull','打贏這層的 Boss 就能上樓'],['crown','打贏 4 樓的 Boss 就通關']];
 function howTo(){const el=document.createElement('div');el.className='howto';for(const [k,t] of HOWTO){const q=document.createElement('div'),b=document.createElement('span');b.textContent=t;q.append(sign(k),b);el.append(q)}return el}
 // Pause sheet: a wall of icons. Tap one to read it.
 function iconWall(rows){

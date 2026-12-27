@@ -19,23 +19,14 @@ const PATHS={
  sub:['rush','boss','guard','slow','party'],
  gacha:['party','guard','rush','timed','slow']
 };
-const primary=()=>HEROES[S.hero].pool[0],
-      fusePair=(i,j)=>FP.some(p=>p.includes(i)&&p.includes(j)&&i!==j);
+const primary=()=>HEROES[S.hero].pool[0];
 function styleCard(key){
  const [name,gainIt,cost]=TXT.style[key],late=v=>key==='slow'&&S.hero==='clock'?v.replace('8 秒','6.5 秒'):v;
  return {cls:'mod',col:MOD_COL,icon:styleIcon(key),name,tag:'怪招',desc:gainIt,cost:late(cost)}
 }
-function flowCard(k){
- const q=KIND[k];
- return {cls:'flow',col:q.col,icon:sign(q.sign),name:q.name,desc:TXT.flow[S.hero][k],bonus:'變強後：'+q.bonus}
-}
-// Cards 30-35 are flows, in the order of KIND.
-const flowCode=k=>30+KK.indexOf(k);
+// Three cards. The first two level ups are open; after that two of the three carry on what the player has started, and one is something else.
 function draw3(reRoll){
- if(!S.flow)return FLOWS[S.hero].map(flowCode);
- const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),out=[];
- const open=openList(),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
- const ready=FP.map((_,k)=>k).filter(k=>FP[k].some(i=>S.lv[i]>=5)&&FP[k].every(i=>S.lv[i]>=3)&&!S.fuse.includes(FK[k])).map(k=>100+k);
+ const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),out=[],open=openList();
  const fresh=c=>!reRoll||!S.options.includes(c);
  const pick=list=>{let q=list.filter(c=>!out.includes(c));const next=q.filter(fresh);if(next.length)q=next;
    if(!q.length)return false;out.push(q[floor(R()*q.length)]);return true};
@@ -47,22 +38,14 @@ function draw3(reRoll){
    &&!(i===2&&(mod(3)||['rider','guide','rebel'].includes(S.hero)))&&!(i===3&&mod(2))
    &&!([2,3,10].includes(i)&&S.style==='boss')&&!(i===6&&S.style==='slow')&&!(i===11&&S.hero==='shy')).map(i=>40+i);
   // A new way for the ghosts to behave, at most one per run.
-  const ways=S.style?[]:PATHS[S.hero].filter(k=>!(STYLE_CLASH[k]||[]).some(i=>S.lv[i])&&!(k==='boss'&&[2,3,10].some(mod))&&!(k==='slow'&&mod(6))).map(k=>60+SK.indexOf(k));
+  const ways=S.style?[]:PATHS[S.hero].filter(k=>!(k==='boss'&&[2,3,10].some(mod))&&!(k==='slow'&&mod(6))).map(k=>60+SK.indexOf(k));
   if(ways.length&&R()<.5)wild=ways
  }
- const gold=open.filter(isGold),grow=open.filter(i=>S.lv[i]),unseen=open.filter(i=>!S.lv[i]),mates=unseen.filter(i=>S.pool.some(j=>S.lv[j]&&fusePair(i,j)));
- // One slot is always gold.
- pick(ready);if(!out.length||!awake())pick(gold)||out.length||pick(open);
- if(wild.length){if(out.length<2)pick(grow)||pick(mates)||pick(open)||pick(stats);pick(wild)}
- else{
-   // The others: deepen what is there, or something new to combine.
-   if(R()<.5)pick(grow);else pick(mates)||pick(unseen);
-   if(out.length<3&&R()<.45)pick(stats);
-   if(out.length<3)pick(unseen.filter(fresh))||pick(grow.filter(fresh))||pick(stats.filter(fresh))||pick(open)
- }
- while(out.length<3&&pick(stats)){}
+ const near=open.filter(c=>rank(c)===FULL-1),grow=open.filter(rank),unseen=open.filter(c=>!rank(c));
+ if(S.level>3||S.gift){if(R()<.75)pick(near)||pick(grow);else pick(grow);pick(grow)}
+ if(wild.length){if(out.length<2)pick(open);pick(wild)}
+ if(out.length<3)pick(unseen);
  while(out.length<3&&pick(open)){}
- while(out.length<3&&pick(ready)){}
  if(out.length<3)out.push(24);
  return out
 }
@@ -91,7 +74,7 @@ function resonate(t){
  }else if(S.style==='flat'&&t%180===0&&S.rule!=='seal')explode(p,48,3+S.stage,false,STYLE_COL,PLAIN)
 }
 
-// Help utility heroes keep up with bosses once their flow is strong.
+// Help utility heroes keep up with bosses from the second level of their own skill on.
 // Cooldowns and damage use simulation ticks, independent of render frame rate.
 const SPECIAL={
  rebel:'打中 Boss 12 下，就在牠身上引爆一次',

@@ -8,9 +8,9 @@ const MEDALS=[
  ['wake','起步','叫醒我','第一次覺醒',S=>S,'god',S=>S.awakeAt>0],
  ['clear','起步','通關成功','打贏頂樓的 Boss','cup','win',()=>true],
  ['warm','戰鬥','熱身完畢','一局打倒 100 隻怪','skull','run',S=>S.kills>=100],
- ['cards','戰鬥','滿級分','第一次把一招升到滿級','crown','run',S=>S.lv.some(v=>v>4)],
- ['combo','戰鬥','這樣也行','第一次做出聯動技',4,'run',S=>S.fuse.length>0],
- ['combo2','戰鬥','雙聲道','一局做出 2 個聯動技',5,'run',S=>S.fuse.length>1],
+ ['cards','戰鬥','滿級分','第一次把一招升到滿級','crown','run',S=>S.tops.length>0],
+ ['combo','戰鬥','這樣也行','第一次把兩招合體',4,'run',S=>S.fuse.length>0],
+ ['combo2','戰鬥','三合一','一局做出 3 種合體',5,'run',S=>S.fuse.length>2],
  ['sweep','戰鬥','掃地機器人','不靠無敵，3 秒內打倒 60 隻怪',0,'run',S=>S.kills-S.watch.pace[0]>=60],
  ['k1000','戰鬥','千人斬','一局打倒 1000 隻怪','skull','run',S=>S.kills>=1000],
  ['packed','戰鬥','人潮洶湧','場上同時有 40 隻怪，你還站著','split','run',S=>S.enemies.length>=40],
@@ -44,7 +44,7 @@ const MEDALS=[
  ['think','好玩','我再想一下','選一張牌想了 30 秒','clock','pick',S=>performance.now()-(S.offerAt||performance.now())>30000],
  ['self','好玩','輸給自己','被頂樓的 Boss 打倒','king','die',S=>S.stage===TOP&&S.cause==='king'],
  ['ways','收集','花式倒下','被 5 種東西打倒過','skull','die',()=>count_('d-',5)()[0]>=5,count_('d-',5)],
- ['styles','收集','樣樣都會','6 種流派都通關過','cup','win',()=>count_('f-',6)()[0]>=6,count_('f-',6)],
+ ['mixer','收集','什麼都加','做出 30 種不同的合體','cup','win',()=>count_('x-',30)()[0]>=30,count_('x-',30)],
  ['all','收集','全員下班','18 個角色都通關','cup','win',()=>HK.every(k=>winOf(k).n),()=>[HK.filter(k=>winOf(k).n).length,HK.length]],
  ...HK.map(k=>['w-'+k,'角色通關',heroName(k),'用'+heroName(k)+'通關',k,'win',S=>S.hero===k])
 ].map(([id,group,name,how,icon,at,ok,count])=>({id,group,name,how,icon:id==='wake'?'crown':icon,at,ok,count}));

@@ -1,24 +1,23 @@
 // ----- Late power. From floor 2 on kills fill one gauge. When it is full, nothing can hurt you for a few seconds.
-// Everyone gets the plain version. With all six cells of the flow lit it becomes the hero's own scene, longer and more often.
+// Every hero has a scene of his own. Awakened it lasts longer, comes more often, and every hit carries what was trained to the top.
 // A hero's own trick fills the gauge faster, so playing him well means more of it.
 const GOD={need:80,own:52,plain:210,full:360,rest:330,boss:.5};
-const awake=()=>lights()>=FULL;
 const godNeed=()=>(awake()?GOD.own:GOD.need)*(S.over?1+(S.tick-S.over)/3600:1);
 const small=e=>e.type!=='boss'&&e.type!=='foe';
 function feed(n,own=false){if(S.stage<2||S.god>0||S.tick<S.godAt||own&&!awake())return;S.fury=min(godNeed(),S.fury+n)}
 function godStart(len=0){
- let k=awake()?S.hero:'basic';if(k==='gacha'){const a=HK.filter(h=>h!=='gacha');k=a[floor(S.grng()*a.length)];SAVE.tally['g-'+k]=1}
- const p=S.p;S.god=S.godLen=len||(k==='basic'?GOD.plain:GOD.full);S.fury=0;S.gods++;
+ let k=S.hero;if(k==='gacha'){const a=HK.filter(h=>h!=='gacha');k=a[floor(S.grng()*a.length)];SAVE.tally['g-'+k]=1}
+ const p=S.p;S.god=S.godLen=len||(awake()?GOD.full:GOD.plain);S.fury=0;S.gods++;
  const q=S.gq={k,n:0,rep:0,r:0,a:0,at:0,k0:S.kills,from:S.tick,poly:S.loop||Array.from({length:12},(_,i)=>({x:p.x+48*cos(i*TAU/12),y:p.y+48*sin(i*TAU/12)}))};S.loop=null;
  if(k==='night'){S.hide=S.god;S.decoy=origin(p)}
  if(k==='cat')for(let i=0;i<12;i++)S.cats.push({x:20+i*13,y:46+(i%2)*240,cool:i*3,tmp:true});
- if(S.hero==='gacha'&&k!=='basic')skin=k;
- S.shout={text:TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);sfx(k==='basic'?'big':'awake');buzz([15,20,30]);if(!len)slowmo(.3,.35)
+ if(S.hero==='gacha')skin=k;
+ S.shout={text:awake()?trioName()+'！':TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);sfx(awake()?'awake':'big');buzz([15,20,30]);if(!len)slowmo(.3,.35)
 }
 function endGod(){
- if(!(S.god>0)&&!S.gq)return;const q=S.gq;if(q&&mode==='run'&&q.k!=='basic')sfx('collapse');S.god=0;S.gq=null;if(!q)return;skin=S.hero;
+ if(!(S.god>0)&&!S.gq)return;const q=S.gq;if(q&&mode==='run')sfx('collapse');S.god=0;S.gq=null;if(!q)return;skin=S.hero;
  // An awakened moment ends with a clean room: everything that came for the show goes with it.
- if(q.k!=='basic'&&mode==='run'){S.summons=S.summons.filter(z=>z.pack!==DRY);let n=0;for(const e of S.enemies)if(e.pack===DRY&&e.hp>0){n++;damage(e,9999,false,primary())}if(n){blast(S.p,96,'#ffd45a');S.shake=max(S.shake,6)}}
+ if(mode==='run'){S.summons=S.summons.filter(z=>z.pack!==DRY);let n=0;for(const e of S.enemies)if(e.pack===DRY&&e.hp>0){n++;damage(e,9999,false,primary())}if(n){blast(S.p,96,'#ffd45a');S.shake=max(S.shake,6)}}
  const n=S.kills-q.k0;
  if(q.k==='shy')wideBlast(30,16);S.cats=S.cats.filter(c=>!c.tmp);if(q.k==='night')S.hide=0;
  S.godAt=S.tick+GOD.rest+(S.over?floor((S.tick-S.over)/30):0);S.inv=max(S.inv,40);
@@ -36,10 +35,9 @@ function godStep(t){
  }
  if(!(S.god>0)){if(S.stage>1&&S.fury>=godNeed()&&t>=S.godAt)godStart();else return}
  const q=S.gq,u=1-S.god/S.godLen,zap=(e,d,src)=>damage(e,small(e)?d:d*GOD.boss,false,src),clear=(z,r)=>{S.hostile=S.hostile.filter(b=>at(b,z)>r)};S.god--;S.rage=max(S.rage,2);
- if(S.god>50&&t%12===0&&!onRoof()&&!S.over){const want=q.k==='basic'?14:22,now=S.enemies.length+S.summons.length;if(now<want)horde(min(6,want-now),true,DRY)}
+ if(S.god>50&&t%12===0&&!onRoof()&&!S.over){const want=awake()?22:14,now=S.enemies.length+S.summons.length;if(now<want)horde(min(6,want-now),true,DRY)}
 
  switch(q.k){
- case 'basic':clear(p,30);if(p.cool>0)p.cool--;break;
  case 'blade':q.r=min(92,44+.8*(S.kills-q.k0));if(t%8===0)for(const e of foes)if(at(e,p)<q.r+e.r)zap(e,16,0);clear(p,q.r);break;
  case 'archer':if(hypot(p.vx,p.vy)>.2)q.a=Math.atan2(p.vy,p.vx);if(t%4===0)for(let i=0;i<3;i++){const o=(S.grng()-.5)*190,c=cos(q.a),s=sin(q.a);S.shots.push({x:clamp(p.x-c*70-s*o,S.b.l,S.b.r),y:clamp(p.y-s*70+c*o,S.b.t,S.b.b),vx:c*4.6,vy:s*4.6,life:60,echo:false,power:12,src:1,hits:[],big:true})}if(t%20===0)S.hostile=[];break;
  case 'plague':{const c=q.c??=q.poly.reduce((a,b)=>({x:a.x+b.x/q.poly.length,y:a.y+b.y/q.poly.length}),{x:0,y:0}),k=q.r=1+2.4*u,wet=z=>inside({x:c.x+(z.x-c.x)/k,y:c.y+(z.y-c.y)/k},q.poly)||at(z,p)<34;if(t%10===0)for(const e of foes)if(wet(e)){e.venom=3.2;zap(e,11,2)}S.hostile=S.hostile.filter(b=>!wet(b));break}
@@ -81,6 +79,11 @@ function drawGod(t){
  auraArt(q,t);
  if(k==='archer'&&(calm.matches||S.tick%8<4)){const c=cos(q.a),s=sin(q.a);pixelLine(g,p.x,p.y,p.x+c*24,p.y+s*24,'#ffe48a',2)}
 }
+// Awakened: what was trained to the top circles the hero for the rest of the run, wider while nothing can hurt him.
+function trioArt(p,t){
+ if(!awake())return;const l=S.trio,r=S.god>0?25+3*sin(t*6):13;
+ l.forEach((c,i)=>{const a=t*(S.god>0?5:2.4)+i*TAU/l.length,x=round(p.x+cos(a)*r),y=round(p.y-1+sin(a)*r*.8);glow(g,x,y,8,itemCol(c)+'aa');spark(g,x,y,4,'#0a0f26');spark(g,x,y,3,itemCol(c));box(g,x,y,1,1,'#ffffff')})
+}
 // Screen space: how many so far, and how long it lasts.
 function godHud(){
  if(S.flashAt!==undefined){const v=S.tick-S.flashAt;if(v>=0&&v<14&&!calm.matches){g.globalAlpha=.5*(1-v/14);box(g,0,24,192,288,'#fff6d8');g.globalAlpha=1}}
@@ -104,7 +107,6 @@ function auraArt(q,t){
  const orbit=(z,R,n,turn,draw)=>{for(let i=0;i<n;i++){let a=turn+i*TAU/n;draw(z.x+R*cos(a),z.y+R*sin(a),a,i)}};
  const rim=(z,R,c,n=12)=>{if(R<2)return;ring(g,z.x,z.y,round(R),c+'91');orbit(z,R,n,t*.5,(a,b,A,i)=>{L(a,b,a-4*cos(A),b-4*sin(A),c);if(!(i%3))spark(g,a,b,2,white)})};
  const chevron=(a,b,A,c)=>{for(let s of [-1,1])L(a,b,a-5*cos(A+s*.72),b-5*sin(A+s*.72),c,2)};
- if(k==='basic'){rim(p,30,gold,6);return}
  if(S.hero==='gacha'&&age<65){
   const u=age/65;orbit(p,12+u*52,8,u*PI,(a,b,A,i)=>{B(a-5,b-7,11,15,gold);B(a-4,b-6,9,13,'#612567');g.drawImage(icons[(i+floor(age/5))%19].canvas,round(a)-4,round(b)-4,9,9)});
   spark(g,x,y-21,round(8*(1-u)),white)

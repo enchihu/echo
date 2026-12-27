@@ -48,11 +48,12 @@ function emblem(i,col){
  c.canvas.setAttribute('aria-label',i<19?TXT.skill[i]:i<60?TXT.mod[i-40][0]:i<80?TXT.style[SK[i-60]][0]:TXT.loot[BK[i-81]][0]);
  return c.canvas
 }
+// Two things in one diamond; k is the key of the fusion.
 function duoIcon(k){
- const [i,j]=FP[k],c=cache(32,32),a=skills[i][1],b=skills[j][1];c.imageSmoothingEnabled=false;
+ const [i,j]=k.split('-').map(Number),c=cache(32,32),a=itemCol(i),b=itemCol(j);c.imageSmoothingEnabled=false;
  for(let x=0;x<15;x++){const h=15-abs(x);for(let u of [-1,1]){
  box(c,15+x*u,15-h,1,2,u===-1?a:b);box(c,15+x*u,15+h,1,2,u===1?a:b)}}
- c.drawImage(icons[i].canvas,0,2,20,20);c.drawImage(icons[j].canvas,13,12,19,19);
+ c.drawImage(itemArt(i),0,2,20,20);c.drawImage(itemArt(j),13,12,19,19);
  spark(c,16,16,3,'#fffec5');
  const q=document.createElement('span');q.className='duo';q.append(c.canvas);return q
 }
