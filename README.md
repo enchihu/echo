@@ -2,8 +2,23 @@
 
 每 5 秒，過去的你會回來並肩作戰。直式、單指操作的像素肉鴿，免費，無廣告。
 
+**玩法：** 四層樓，打贏頂樓的 Boss 就通關，一局約 4～5 分鐘。通關後可以選擇「加班」再撐 3 分鐘。
+
 - 遊戲本體：`src/game.html`，文字：`src/copy.json`
 - 修改後執行 `python3 build.py`，會重新產生 `index.html`（請勿直接修改 `index.html`）
-- 美術、Boss、音樂、流派路線：`src/art.js`、`src/boss.js`、`src/emblems.js`、`src/sound.js`、`src/echo.mp3`、`src/route.js`，建置時會合併成單一網頁
+- 建置時會合併成單一網頁的檔案：
+  - 美術與聲音：`art.js`、`boss.js`、`emblems.js`、`sound.js`、`echo.mp3`
+  - 玩法：`route.js`（流派路線）、`packs.js`（怪群）、`god.js`（無敵與覺醒）、`finale.js`（頂樓、通關、加班）、`hearts.js`（愛心）、`lamps.js`（第 2 層的燈）
+  - 其他：`medals.js`（成就）、`teach.js`（移動教學）、`save.js`（存檔）
 - 開場贈送金幣：`build.py` 的 `GIFT`，設成 0 就是從零開始
-- 測試：用本機伺服器開 `test/check.html`；`test/baseline-v0.8.json` 是各角色的基準分數，`test/bosses.js` 量四隻 Boss 的難度
+- 第 2 層的點燈玩法：`src/lamps.js` 的 `LAMPS`，改成 `false` 就變回一般關卡
+
+## 測試
+
+需要 Node.js，不用開瀏覽器：
+
+- `node test/node.js "return checkAll()"`：規則檢查（Boss 不重複、同一局結果相同、通關紀錄、連結、加班）
+- `node test/node.js "return checkRoutes()"`：選牌與流派路線
+- `node test/groups.js`：五種玩家的通關率
+- `test/baseline-v1.0.json`：各角色的基準分數
+- 也可以用本機伺服器開 `test/check.html`
