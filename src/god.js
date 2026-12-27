@@ -1,59 +1,53 @@
-// ----- Late power. From floor 2 on kills fill one gauge. When it is full, nothing can hurt you for a few seconds.
-// Every hero has a scene of his own. Awakened it lasts longer, comes more often, and every hit carries what was trained to the top.
-// A hero's own trick fills the gauge faster, so playing him well means more of it.
-const GOD={need:80,own:52,plain:210,full:360,rest:330,boss:.5};
-const godNeed=()=>(awake()?GOD.own:GOD.need)*(S.over?1+(S.tick-S.over)/3600:1);
+// ----- Awakening: the heart of a run. Every so many monsters beaten, nothing can hurt you for a few seconds,
+// and every hero has a scene of his own. The rule is a plain count, the same on every floor and in overtime.
+// With three things trained to the top, every hit of the scene also carries what was trained.
+const GOD={first:40,need:80,len:240,hit:.7,boss:.5};
+const godNeed=()=>S.gods?GOD.need:GOD.first;
 const small=e=>e.type!=='boss'&&e.type!=='foe';
-function feed(n,own=false){if(S.stage<2||S.god>0||S.tick<S.godAt||own&&!awake())return;S.fury=min(godNeed(),S.fury+n)}
-function godStart(len=0){
+function feed(){if(S.god>0)return;S.fury++;if(S.guide&&!S.gods&&S.fury===20)message('再打倒 '+(GOD.first-20)+' 隻怪就覺醒',1.8)}
+function godStart(){
  let k=S.hero;if(k==='gacha'){const a=HK.filter(h=>h!=='gacha');k=a[floor(S.grng()*a.length)];SAVE.tally['g-'+k]=1}
- const p=S.p;S.god=S.godLen=len||(awake()?GOD.full:GOD.plain);S.fury=0;S.gods++;
- const q=S.gq={k,n:0,rep:0,r:0,a:0,at:0,k0:S.kills,from:S.tick,poly:S.loop||Array.from({length:12},(_,i)=>({x:p.x+48*cos(i*TAU/12),y:p.y+48*sin(i*TAU/12)}))};S.loop=null;
+ const p=S.p;S.god=S.godLen=GOD.len;S.fury=0;S.gods++;
+ const q=S.gq={k,n:0,rep:0,r:0,a:0,at:0,k0:S.kills,from:S.tick,poly:Array.from({length:12},(_,i)=>({x:p.x+48*cos(i*TAU/12),y:p.y+48*sin(i*TAU/12)}))};
  if(k==='night'){S.hide=S.god;S.decoy=origin(p)}
  if(k==='cat')for(let i=0;i<12;i++)S.cats.push({x:20+i*13,y:46+(i%2)*240,cool:i*3,tmp:true});
  if(S.hero==='gacha')skin=k;
- S.shout={text:awake()?trioName()+'！':TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);sfx(awake()?'awake':'big');buzz([15,20,30]);if(!len)slowmo(.3,.35)
+ S.shout={text:awake()?trioName()+'！':TXT.god[k],at:S.tick};S.shake=max(S.shake,6);S.flashAt=S.tick;blast(p,58,'#ffd45a');burst(p.x,p.y,'#ffe27a',30,110);message('★ 覺醒！',1.2);sfx('awake');buzz([15,20,30]);slowmo(.3,.35)
 }
 function endGod(){
  if(!(S.god>0)&&!S.gq)return;const q=S.gq;if(q&&mode==='run')sfx('collapse');S.god=0;S.gq=null;if(!q)return;skin=S.hero;
- // An awakened moment ends with a clean room: everything that came for the show goes with it.
+ // The moment ends with a clean room: everything that came for the show goes with it.
  if(mode==='run'){S.summons=S.summons.filter(z=>z.pack!==DRY);let n=0;for(const e of S.enemies)if(e.pack===DRY&&e.hp>0){n++;damage(e,9999,false,primary())}if(n){blast(S.p,96,'#ffd45a');S.shake=max(S.shake,6)}}
- const n=S.kills-q.k0;
+ const n=S.kills-q.k0;S.fury=0;
  if(q.k==='shy')wideBlast(30,16);S.cats=S.cats.filter(c=>!c.tmp);if(q.k==='night')S.hide=0;
- S.godAt=S.tick+GOD.rest+(S.over?floor((S.tick-S.over)/30):0);S.inv=max(S.inv,40);
+ S.inv=max(S.inv,40);
  if(n>S.bestGod)S.bestGod=n;if(n>7)S.shout={text:'清了 '+n+' 隻！',at:S.tick};check('god')
 }
 // While nothing can hurt you the room fills up, so there is always something to mow down. These drop no experience.
 const DRY={left:1e9,dry:true};
 function godStep(t){
  const p=S.p,foes=S.enemies.filter(e=>e.hp>0);
- if(!(S.god>0)&&awake()&&t>=S.godAt){
- // Extra charge from things only some heroes do.
- if(S.hero==='plague'&&t%5===0)for(let j=90;j<300&&j<S.hist.length;j+=6)if(at(S.hist[S.hist.length-1-j],p)<9){
- const poly=S.hist.slice(-j).filter((_,i)=>i%6===0);let A=0;poly.forEach((b,i)=>{const c=poly[(i+1)%poly.length];A+=b.x*c.y-c.x*b.y});if(abs(A)/2>1500&&t>=(S.loopAt||0)){S.loopAt=t+150;S.loop=poly;feed(24,true);halo(p.x,p.y,'#a4f04c')}break}
- if(S.hero==='guide'&&t%30===0&&foes.filter(e=>e.lured>t-12).length>=6)feed(6,true)
- }
- if(!(S.god>0)){if(S.stage>1&&S.fury>=godNeed()&&t>=S.godAt)godStart();else return}
- const q=S.gq,u=1-S.god/S.godLen,zap=(e,d,src)=>damage(e,small(e)?d:d*GOD.boss,false,src),clear=(z,r)=>{S.hostile=S.hostile.filter(b=>at(b,z)>r)};S.god--;S.rage=max(S.rage,2);
+ if(!(S.god>0)){if(S.fury>=godNeed())godStart();else return}
+ const q=S.gq,u=1-S.god/S.godLen,K=GOD.hit,zap=(e,d,src)=>damage(e,K*(small(e)?d:d*GOD.boss),false,src),clear=(z,r)=>{S.hostile=S.hostile.filter(b=>at(b,z)>r)};S.god--;S.rage=max(S.rage,2);
  if(S.god>50&&t%12===0&&!onRoof()&&!S.over){const want=awake()?22:14,now=S.enemies.length+S.summons.length;if(now<want)horde(min(6,want-now),true,DRY)}
 
  switch(q.k){
  case 'blade':q.r=min(92,44+.8*(S.kills-q.k0));if(t%8===0)for(const e of foes)if(at(e,p)<q.r+e.r)zap(e,16,0);clear(p,q.r);break;
- case 'archer':if(hypot(p.vx,p.vy)>.2)q.a=Math.atan2(p.vy,p.vx);if(t%4===0)for(let i=0;i<3;i++){const o=(S.grng()-.5)*190,c=cos(q.a),s=sin(q.a);S.shots.push({x:clamp(p.x-c*70-s*o,S.b.l,S.b.r),y:clamp(p.y-s*70+c*o,S.b.t,S.b.b),vx:c*4.6,vy:s*4.6,life:60,echo:false,power:12,src:1,hits:[],big:true})}if(t%20===0)S.hostile=[];break;
+ case 'archer':if(hypot(p.vx,p.vy)>.2)q.a=Math.atan2(p.vy,p.vx);if(t%4===0)for(let i=0;i<3;i++){const o=(S.grng()-.5)*190,c=cos(q.a),s=sin(q.a);S.shots.push({x:clamp(p.x-c*70-s*o,S.b.l,S.b.r),y:clamp(p.y-s*70+c*o,S.b.t,S.b.b),vx:c*4.6,vy:s*4.6,life:60,echo:false,power:12*K,src:1,hits:[],big:true})}if(t%20===0)S.hostile=[];break;
  case 'plague':{const c=q.c??=q.poly.reduce((a,b)=>({x:a.x+b.x/q.poly.length,y:a.y+b.y/q.poly.length}),{x:0,y:0}),k=q.r=1+2.4*u,wet=z=>inside({x:c.x+(z.x-c.x)/k,y:c.y+(z.y-c.y)/k},q.poly)||at(z,p)<34;if(t%10===0)for(const e of foes)if(wet(e)){e.venom=3.2;zap(e,11,2)}S.hostile=S.hostile.filter(b=>!wet(b));break}
  case 'storm':{const path=[p,...S.echoes].map(origin),near=(z,w)=>path.some((b,i)=>i&&nearSegment(z,path[i-1],b,w));if(t%12===0)S.arcs.push({path,life:14,extra:true});if(t%6===0)for(const e of foes)if(near(e,10+e.r)||path.length>2&&inside(e,path)||at(e,p)<34)zap(e,9,4);S.hostile=S.hostile.filter(b=>!near(b,8)&&at(b,p)>30);break}
  case 'soul':q.r=min(62,28+q.n*.7);for(const e of foes)if(at(e,p)<q.r+e.r){if(small(e)){damage(e,999,false,3);if(++q.n%16===0)mend()}else if(t%20===0)zap(e,60,3)}clear(p,q.r);break;
  case 'clock':for(const e of foes)e.freeze=max(e.freeze||0,2);for(const b of S.hostile){b.x-=b.vx;b.y-=b.vy}for(let i=0;i<2;i++){for(const e of S.echoes)shoot(e,true);shoot(p,false)}break;
  case 'night':if(S.god%60===0)for(const e of foes){if(at(e,S.decoy)<82+e.r)zap(e,60,6);else if(at(e,p)<48+e.r)zap(e,34,6)}break;
- case 'rebel':for(const b of S.hostile)S.shots.push({x:b.x,y:b.y,vx:-b.vx*2.6,vy:-b.vy*2.6,life:70,echo:false,power:20,src:7,hits:[]});S.hostile=[];for(const e of foes)if(small(e))shove(e,p,1.1);if(t%12===0){const e=foes[floor(S.grng()*foes.length)];if(e)explode(e,36,16,false,'#ff4fa3',7)}break;
- case 'coach':if(S.god%30===0){q.rep++;const r=46+6*q.rep;explode(p,r,14+3*q.rep,true,'#ffd45a',9);for(const e of foes)if(at(e,p)<r)shove(e,p,10);clear(p,r)}break;
- case 'guide':for(const e of foes)if(small(e))e.lured=t;if(u>.4&&S.god%5===0){const z=S.echoes[0]||p,e=foes.filter(small).sort((a,b)=>at(a,z)-at(b,z))[0]||foes[0];if(e)explode(e,34,26,true,'#6ff0b0',10)}break;
- case 'rider':if(p.moving)for(const e of foes)if(at(e,p)<e.r+19&&t>=(e.run||0)){e.run=t+14;zap(e,30,12);shove(e,p,16);if(++q.n%5===0)explode(p,50,20,false,'#7fe3d8',12)}clear(p,24);break;
- case 'claw':for(const e of foes)if(small(e))e.hold=max(e.hold||0,2);if(S.god%36===0&&foes.length){let z=foes[0],n=0;for(const e of foes){const m=foes.filter(o=>at(o,e)<56).length;if(m>n){n=m;z=e}}q.z=origin(z);q.at=t;for(const e of foes)if(at(e,q.z)<56)zap(e,small(e)?999:120,13);S.shake=max(S.shake,4)}break;
- case 'debt':if(S.god%30===0){q.rep++;const r=46+7*q.rep;explode(p,r,14+4*q.rep,false,'#ff8fa6',11);clear(p,r)}break;
+ case 'rebel':for(const b of S.hostile)S.shots.push({x:b.x,y:b.y,vx:-b.vx*2.6,vy:-b.vy*2.6,life:70,echo:false,power:20*K,src:7,hits:[]});S.hostile=[];for(const e of foes)if(small(e))shove(e,p,1.1);if(t%12===0){const e=foes[floor(S.grng()*foes.length)];if(e)explode(e,36,16*K,false,'#ff4fa3',7)}break;
+ case 'coach':if(S.god%30===0){q.rep++;const r=46+6*q.rep;explode(p,r,(14+3*q.rep)*K,true,'#ffd45a',9);for(const e of foes)if(at(e,p)<r)shove(e,p,10);clear(p,r)}break;
+ case 'guide':for(const e of foes)if(small(e))e.lured=t;if(u>.4&&S.god%5===0){const z=S.echoes[0]||p,e=foes.filter(small).sort((a,b)=>at(a,z)-at(b,z))[0]||foes[0];if(e)explode(e,34,26*K,true,'#6ff0b0',10)}break;
+ case 'rider':if(p.moving)for(const e of foes)if(at(e,p)<e.r+19&&t>=(e.run||0)){e.run=t+14;zap(e,30,12);shove(e,p,16);if(++q.n%5===0)explode(p,50,20*K,false,'#7fe3d8',12)}clear(p,24);break;
+ case 'claw':for(const e of foes)if(small(e))e.hold=max(e.hold||0,2);if(S.god%36===0&&foes.length){let z=foes[0],n=0;for(const e of foes){const m=foes.filter(o=>at(o,e)<56).length;if(m>n){n=m;z=e}}q.z=origin(z);q.at=t;for(const e of foes)if(at(e,q.z)<56)damage(e,small(e)?999:120*K*GOD.boss,false,13);S.shake=max(S.shake,4)}break;
+ case 'debt':if(S.god%30===0){q.rep++;const r=46+7*q.rep;explode(p,r,(14+4*q.rep)*K,false,'#ff8fa6',11);clear(p,r)}break;
  case 'drill':for(const e of foes)if(small(e))e.hold=max(e.hold||0,2);if(S.god%15===0){const w=(S.b.r-S.b.l)/4,c=q.rep++%4,on=z=>floor((z.x-S.b.l)/w)===c;q.at=t;q.c=c;for(const e of foes)if(on(e)||!small(e))zap(e,small(e)?24:12,15);S.hostile=S.hostile.filter(b=>!on(b))}break;
  case 'shy':q.r=26+150*u;for(const e of foes){const d=at(e,p)||1;if(d<q.r+e.r){if(small(e)){e.x=p.x+(e.x-p.x)/d*(q.r+e.r);e.y=p.y+(e.y-p.y)/d*(q.r+e.r);if(e.x<10+e.r||e.x>S.w-10-e.r||e.y<35+e.r||e.y>S.h-35-e.r)damage(e,999,false,16)}}if(t%10===0&&d<q.r+e.r+5)zap(e,10,16)}clear(p,q.r);break;
- case 'sub':if(S.god%40===20&&S.echoes.length){const z=S.echoes.reduce((a,b)=>at(b,p)>at(a,p)?b:a),old=origin(p);if(inView(z)){explode(p,52,30,false,'#6cc0ff',17);p.x=clamp(z.x,S.b.l+2,S.b.r-2);p.y=clamp(z.y,S.b.t+5,S.b.b-2);S.arcs.push({path:[old,origin(p)],life:16});explode(p,52,30,false,'#6cc0ff',17)}}break;
+ case 'sub':if(S.god%40===20&&S.echoes.length){const z=S.echoes.reduce((a,b)=>at(b,p)>at(a,p)?b:a),old=origin(p);if(inView(z)){explode(p,52,30*K,false,'#6cc0ff',17);p.x=clamp(z.x,S.b.l+2,S.b.r-2);p.y=clamp(z.y,S.b.t+5,S.b.b-2);S.arcs.push({path:[old,origin(p)],life:16});explode(p,52,30*K,false,'#6cc0ff',17)}}break;
  case 'cat':for(const c of S.cats)if(c.tmp&&c.cool>14)c.cool=14;break
  }
  if(!(S.god>0))endGod()
@@ -79,7 +73,7 @@ function drawGod(t){
  auraArt(q,t);
  if(k==='archer'&&(calm.matches||S.tick%8<4)){const c=cos(q.a),s=sin(q.a);pixelLine(g,p.x,p.y,p.x+c*24,p.y+s*24,'#ffe48a',2)}
 }
-// Awakened: what was trained to the top circles the hero for the rest of the run, wider while nothing can hurt him.
+// Three at the top: what was trained to the top circles the hero for the rest of the run, wider while nothing can hurt him.
 function trioArt(p,t){
  if(!awake())return;const l=S.trio,r=S.god>0?25+3*sin(t*6):13;
  l.forEach((c,i)=>{const a=t*(S.god>0?5:2.4)+i*TAU/l.length,x=round(p.x+cos(a)*r),y=round(p.y-1+sin(a)*r*.8);glow(g,x,y,8,itemCol(c)+'aa');spark(g,x,y,4,'#0a0f26');spark(g,x,y,3,itemCol(c));box(g,x,y,1,1,'#ffffff')})
@@ -93,10 +87,12 @@ function godHud(){
  if(n){for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1],[1,2]])num(g,s,96-w/2+x,40+y,'#2a1030',z);num(g,s,96-w/2,40,(!calm.matches&&S.tick%8<4)?'#fff6c4':'#ffd45a',z)}
  box(g,60,30,72,4,'#0b1026');box(g,61,31,70*S.god/S.godLen,2,'#ffd45a')
 }
-// Gauge in the bottom right corner: a star that fills up.
+// Bottom right corner: a star, how many monsters are still missing, and a bar. While it lasts the bar runs down.
 function furyHud(){
- if(S.stage<2)return;const own=awake(),on=S.god>0,v=on?S.god/S.godLen:clamp(S.fury/godNeed(),0,1),wait=!on&&S.tick<S.godAt,col=own?'#ffd45a':'#8fe9ff';
- box(g,150,331,38,17,'#141c40');if(v>.90)glow(g,158,339,13,own?'#ffd45a80':'#8fe9ff88');for(let i=0;i<4;i++)box(g,166+5*i,344,4,1,v>i/4?col:'#3d456d');spark(g,158,339,on||v>.95?5:4,wait?'#4a5680':on&&!calm.matches&&S.tick%8<4?'#ffffff':col);box(g,166,337,20,5,'#2d3957');box(g,166,337,20*v,5,wait?'#5d6d9c':col);box(g,166,337,20*v,1,'#ffffff')
+ const on=S.god>0,need=godNeed(),left_=max(0,need-S.fury),v=on?S.god/S.godLen:clamp(S.fury/need,0,1),near=!on&&left_<11,blink=!calm.matches&&S.tick%16<8,col=on||near?'#ffd45a':'#8fe9ff';
+ box(g,148,330,40,18,'#141c40');if(on||near)glow(g,157,338,13,'#ffd45a88');spark(g,157,338,on||near&&blink?5:4,on&&blink?'#ffffff':col);
+ if(on)num(g,Math.ceil(S.god/60),173,332,'#ffd45a');else num(g,left_,left_>99?167:left_>9?170:173,332,near?'#ffe9a0':'#d6f3ff');
+ box(g,152,343,34,3,'#2d3957');box(g,152,343,34*v,3,col);box(g,152,343,34*v,1,'#ffffff')
 }
 
 // World-space ornament. All radii come from godStep. No simulation random draws.

@@ -1,5 +1,5 @@
 // ----- One rule per run: train something to the top, and it fuses by itself with everything else that is already there.
-// Three things at most reach the top. The third one awakens the hero. Every hero has seven things to train, and any two of them fuse.
+// Three things at most reach the top. The third one makes it a three-in-one. Every hero has seven things to train, and any two of them fuse.
 // 0-18 are skills, 20-23 the four numbers (hearts, speed, attack, dodge). The first one is the hero's own skill.
 const KIT={
  blade:[0,7,6,4,1,8,21],archer:[1,7,6,4,2,21,23],plague:[2,7,4,6,8,20,21],storm:[4,5,6,7,1,22,23],soul:[3,5,7,4,2,20,22],clock:[5,1,4,6,8,21,22],night:[6,1,2,4,5,22,23],rebel:[7,1,2,4,5,21,22],
@@ -41,7 +41,7 @@ function trioName(list=S.tops,h=S.hero){
  const own=KIT[h][0],s=MARKS.filter(c=>c!==own&&list.includes(c)).map(c=>MARK[c]).join('').replace('冰毒','寒毒').replace('風冰','風雪').replace('火血','熱血');
  return list.includes(own)?s+'雙'+WORD[h]:s+'三合一'
 }
-// Awakened, the hero's own skill goes off by itself, in ticks.
+// Three in one: the hero's own skill goes off by itself, in ticks.
 const EVERY={gacha:240,debt:180,shy:150,soul:150},every=h=>EVERY[h]||120,wakeSay=(h=S.hero)=>'每 '+every(h)/60+' 秒自動'+DOES[KIT[h][0]];
 // After any pick: whatever has just reached the top fuses with everything that was there before.
 function fuseUp(){
@@ -125,13 +125,13 @@ function fuseAmp(echo,src){
 function trioBar(el){
  el.hidden=false;el.replaceChildren();const n=S.tops.length,w=document.createElement('span'),t=document.createElement('em');w.className='cells';
  for(let i=0;i<TOP3;i++){const c=document.createElement('i');if(S.tops[i]!==undefined){c.className='on';c.append(itemPic(S.tops[i]))}w.append(c)}
- t.textContent=n>2?'★ 覺醒　'+trioName():n>1?fuseName(S.fuse[0])+'！再滿 1 招就覺醒':n?'再練滿 1 招就合體':'練滿 2 招就合體，3 招就覺醒';el.append(w,t)
+ t.textContent=n>2?'★ 三合一　'+trioName():n>1?fuseName(S.fuse[0])+'！再滿 1 招就三合一':n?'再練滿 1 招就合體':'練滿 2 招就合體，3 招就三合一';el.append(w,t)
 }
 // The line under a card: what this pick leads to.
 function pairNote(c){
  const r=rank(c),top=S.tops;
  if(r===FULL-1){
- if(top.length===2)return '★ 選這張就覺醒：'+trioName([...top,c])+'，'+wakeSay();
+ if(top.length===2)return '★ 選這張就三合一：'+trioName([...top,c])+'，'+wakeSay();
  if(top.length===1){const k=keyOf(top[0],c);return '★ 選這張就合體：'+fuseName(k)+'，'+fuseSay(k)}
  return '★ 選這張就練滿'
  }

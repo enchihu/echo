@@ -5,13 +5,13 @@ const MEDALS=[
  ['again','起步','又是我','第一次叫出分身','ghost','echo',S=>S.echoes.length>0],
  ['next','起步','下面一位','打倒第一隻 Boss','split','boss',()=>true],
  ['fee','起步','繳學費','第一次倒下','skull','die',()=>true],
- ['wake','起步','叫醒我','第一次覺醒',S=>S,'god',S=>S.awakeAt>0],
+ ['wake','起步','叫醒我','第一次覺醒',S=>S,'god',S=>S.gods>0],
  ['clear','起步','通關成功','打贏頂樓的 Boss','cup','win',()=>true],
  ['warm','戰鬥','熱身完畢','一局打倒 100 隻怪','skull','run',S=>S.kills>=100],
  ['cards','戰鬥','滿級分','第一次把一招升到滿級','crown','run',S=>S.tops.length>0],
  ['combo','戰鬥','這樣也行','第一次把兩招合體',4,'run',S=>S.fuse.length>0],
  ['combo2','戰鬥','三合一','一局做出 3 種合體',5,'run',S=>S.fuse.length>2],
- ['sweep','戰鬥','掃地機器人','不靠無敵，3 秒內打倒 60 隻怪',0,'run',S=>S.kills-S.watch.pace[0]>=60],
+ ['sweep','戰鬥','掃地機器人','沒覺醒時，3 秒內打倒 60 隻怪',0,'run',S=>S.kills-S.watch.pace[0]>=60],
  ['k1000','戰鬥','千人斬','一局打倒 1000 隻怪','skull','run',S=>S.kills>=1000],
  ['packed','戰鬥','人潮洶湧','場上同時有 40 隻怪，你還站著','split','run',S=>S.enemies.length>=40],
  ['party','戰鬥','揪團成功','同時有 6 隻分身幫你打','ghost','run',S=>!S.backAt&&S.echoes.length>=6],
@@ -23,15 +23,15 @@ const MEDALS=[
  ['chest','戰鬥','打開看看','打開第 2 層的寶箱','guide','chest',()=>true],
  ['early','戰鬥','不想等了','踩中央印記，提早叫出 Boss','gate','seal',()=>true],
  ['quick','戰鬥','急著下班','Boss 出現後 7 秒內打倒它',1,'boss',S=>S.tick-S.bossIn<=420],
- ['green','戰鬥','站對地方','頂樓全場閃光時，躲進分身的綠圈','ghost','green',()=>true],
- ['know','厲害','醒著出塔','覺醒後通關','crown','win',S=>S.awakeAt>0],
- ['plain','厲害','不靠搭配','沒覺醒也通關',0,'win',S=>!S.awakeAt],
- ['fifty','厲害','清一色','一次無敵清掉 50 隻','skull','god',S=>S.bestGod>=50],
- ['hundred','厲害','百人斬','一次無敵清掉 100 隻','skull','god',S=>S.bestGod>=100],
+ ['green','戰鬥','站對地方','連續躲過 10 次紅色範圍','boot','green',()=>true],
+ ['know','厲害','醒著出塔','做出三合一，然後通關','crown','win',S=>S.awakeAt>0],
+ ['plain','厲害','不靠搭配','沒做出三合一也通關',0,'win',S=>!S.awakeAt],
+ ['fifty','厲害','清一色','一次覺醒清掉 50 隻','skull','god',S=>S.bestGod>=50],
+ ['hundred','厲害','百人斬','一次覺醒清掉 100 隻','skull','god',S=>S.bestGod>=100],
  ['clean','厲害','今天手感好','一整層沒受傷','heart','boss',S=>!S.hurtHere],
  ['perfect','厲害','零客訴','整局沒受傷就通關','heart','win',S=>!S.hurtN],
  ['big','厲害','只剩一滴','剩 1 顆心打倒 Boss','heart','boss',S=>S.hp===1],
- ['fast','厲害','趕時間','用時 3 分 40 秒內通關',1,'win',S=>S.won<=220*60],
+ ['fast','厲害','趕時間','用時 4 分鐘內通關',1,'win',S=>S.won<=240*60],
  ['risk','厲害','皮在癢','兩次都走險路，然後通關','gate','win',S=>S.picks.length>1&&S.picks.every(v=>v)],
  ['late','厲害','責任制','加班撐滿 3 分鐘','clock','late',()=>true],
  ['duel','厲害','對不起啦','從朋友的連結通關','king','win',()=>!!RIVAL&&!RIVAL.mine],
@@ -81,6 +81,7 @@ function medalIcon(q){
  if(typeof i==='function'){i(c);return c.canvas}
  if(HEROES[i]){portrait(c,i,12,23,1,0,false);return c.canvas}
  if(BOSSES[i]){creature(c,i,12,14,0,'idle',.62);return c.canvas}
+ if(GLYPH[i]){rawStamp(c,GLYPH[i],GL,7,7);return c.canvas}
  if(typeof i==='number'){c.imageSmoothingEnabled=false;c.drawImage(i>18?emblem(i,'#ffd45a'):icons[i].canvas,0,0);return c.canvas}
  rawStamp(c,...({heart:[heart,hpOn,2,3,3],skull:[skull,skullHud,2,2,3],ghost:[echoMark,echoHud,4,4,2],crown:[crown,crownMap,3,6,2],cup:[trophy,{k:'#281d37',g:'#ffc644',o:'#e98132',y:'#ffea83',w:'#fffbc4',a:'#ac5030'},5,5,1]}[i]||[crown,crownMap,3,6,2]));return c.canvas
 }
