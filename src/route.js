@@ -1,34 +1,34 @@
 // Each entry names the second skill that resonates with the signature.
 // Leave out styles that switch off a character's core mechanic.
 const PATHS={
- blade: {snake:1,party:7,flat:6,rush:7,slow:8},
- archer:{guard:4,rush:5,party:6,boss:5,snake:4,slow:8},
- plague:{snake:4,timed:7,rush:5,party:7,slow:8},
+ blade: {snake:1,party:7,flat:1,rush:7,slow:8},
+ archer:{guard:4,rush:5,party:4,boss:5,snake:4,slow:8},
+ plague:{snake:4,timed:7,rush:5,party:7,slow:8,boss:4},
  storm: {snake:2,guard:1,rush:5,party:1,slow:8},
  soul:  {rush:5,snake:7,guard:4,party:5,timed:7},
  clock: {guard:1,boss:1,slow:4,party:6,snake:4},
  night: {slow:8,flat:1,party:8,snake:2,timed:7},
  rebel: {timed:2,rush:5,slow:2,party:1,boss:5},
- coach: {rush:7,slow:7,guard:1,snake:4,boss:7},
+ coach: {rush:7,slow:7,guard:1,snake:2,timed:2},
  guide: {snake:2,party:2,guard:4,rush:7,slow:8},
- debt:  {flat:7,slow:8,timed:7,party:1,rush:6},
+ debt:  {slow:5,timed:7,party:1,rush:5,guard:1},
  rider: {snake:6,rush:6,flat:1,party:4,timed:8},
- claw:  {timed:7,guard:7,slow:6,rush:2,party:8},
+ claw:  {timed:7,guard:7,slow:5,rush:2,party:8,flat:7},
  cat:   {party:2,rush:2,timed:7,flat:1,slow:8},
- drill: {snake:4,rush:4,party:5,guard:1,boss:4},
- shy:   {guard:6,slow:6,boss:1,timed:2,rush:8},
- sub:   {rush:5,boss:5,guard:4,slow:8,party:2},
+ drill: {snake:5,rush:4,party:5,guard:1,boss:4},
+ shy:   {guard:2,slow:6,boss:1,timed:2,rush:8},
+ sub:   {rush:5,boss:5,guard:4,slow:1,party:2},
  gacha: {party:1,guard:1,rush:5,timed:7,slow:6}
 };
 // Compact card text, unlock message and pause-sheet explanation.
 const RES={
  rush:['3 秒一影，上限 +2，傷害 −10%','登場環射','定時出影時向八方發射'],
- slow:['8 秒一影，分身傷害 ×2.1','降臨消彈','定時出影時清除你和它身邊的子彈'],
- snake:['分身排隊跟隨，傷害 +15%','電索','每秒電擊隊伍連線上的敵人'],
- timed:['分身 8 秒後自爆消失','爆破吸星','自爆提前至 6 秒，吸回附近經驗'],
- boss:['有分身時本體停手，分身 +70%','代收經驗','分身擊殺時自動吸回附近經驗'],
- flat:['分身停手，每隻增傷 50%（上限 5）','殘影震波','有分身時，本體每 3 秒放出震波'],
- party:['每隻近身分身讓你射速 +45%','合圍擊退','有分身在身邊時，每 2 秒擊退附近敵人'],
+ slow:['8 秒一影，分身傷害 ×1.9','降臨消彈','定時出影時清除你和它身邊的子彈'],
+ snake:['分身排隊跟隨，傷害 +35%','電索','每秒電擊隊伍連線上的敵人'],
+ timed:['2.5 秒一影，8 秒後自爆','爆破吸星','自爆範圍變大，吸回附近經驗'],
+ boss:['有分身時本體停手，分身 +55%','代收經驗','分身擊殺時自動吸回附近經驗'],
+ flat:['分身停手，每隻增傷 65%（上限 5）','殘影震波','有分身時，本體每 3 秒放出震波'],
+ party:['每隻近身分身讓你射速 +60%','合圍擊退','有分身在身邊時，每 2 秒擊退附近敵人'],
  guard:['分身定點射擊，射速 +60%','砲台貫穿','砲台子彈多貫穿一名敵人']
 };
 const primary=()=>HEROES[S.hero].pool[0],partner=(k=S.style)=>PATHS[S.hero][k],
@@ -39,12 +39,12 @@ function styleCard(key){
  const [desc,name]=RES[key];
  return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:fusePair(primary(),partner(key))?'可聯動':'流派',
   desc:key==='slow'&&S.hero==='clock'?desc.replace('8 秒','6.5 秒'):desc,
-  note:[icon(primary()),'＋',icon(partner(key)),'各 3 級 ▸ '+name]}
+  note:[icon(primary()),'滿級 ＋',icon(partner(key)),'3 級 ▸ 覺醒'],res:name}
 }
 function draw3(reRoll){
  const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),pool=HEROES[S.hero].pool,main=primary(),out=[];
  const open=pool.filter(i=>S.lv[i]<5),stats=STATS.filter(i=>S.stats[i]<3).map(i=>20+i);
- const ready=FP.map((_,k)=>k).filter(k=>FP[k].every(i=>S.lv[i]>=5&&pool.includes(i))&&!S.fuse.includes(FK[k])).map(k=>100+k);
+ const ready=FP.map((_,k)=>k).filter(k=>FP[k].some(i=>S.lv[i]>=5)&&FP[k].every(i=>S.lv[i]>=3&&pool.includes(i))&&!S.fuse.includes(FK[k])).map(k=>100+k);
  const fresh=c=>!reRoll||!S.options.includes(c);
  const pick=list=>{let q=list.filter(c=>!out.includes(c));const next=q.filter(fresh);if(next.length)q=next;
    if(!q.length)return false;out.push(q[floor(R()*q.length)]);return true};

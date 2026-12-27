@@ -17,7 +17,7 @@ function holdTick(now,dt){
  if(h.walked>=30){
  held=null;S.hold=false;teachSay("");el.hidden=true;stickSeen=true;try{localStorage.setItem('echo.stick','1')}catch{}
  // The simulation starts from its usual spot in time; only the hero stands somewhere else.
- message('會走了！打怪它會自己來',1.7);chirp(700,1500,.14,.03,'triangle')}
+ message('會走了！攻擊會自動打',1.7);chirp(700,1500,.14,.03,'triangle')}
 }
 function teach(now){
  const u=now/1000%3.2,a=u<.5?0:min(1,(u-.5)/.35),turn=floor(now/3200)%4*PI/2,x=STICK.x,y=STICK.y,X=x+cos(turn)*14*a,Y=y+sin(turn)*14*a;

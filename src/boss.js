@@ -68,8 +68,8 @@ function creature(c,id,x,y,t=0,phase='idle',s=1,flash=false,flip=false){
  c.save();c.translate(round(x),round(y));c.scale(flip?-s:s,s);c.imageSmoothingEnabled=false;c.drawImage(frame,-22,-25);c.restore()
 }
 function terrain(){
- const id=S.rule||['','keep','crypt','abyss'][S.stage];
- const tint=({keep:'#406187',crypt:'#905baa',abyss:'#ac5c57',feast:'#cf9543',ice:'#73bbd7',shrink:'#d67949',seal:'#be8cff',grudge:'#e75876',night:'#7792ba'})[id]||'#7397b4';
+ const id=S.rule||['','keep','crypt','abyss','roof'][S.stage];
+ const tint=({keep:'#406187',crypt:'#905baa',abyss:'#ac5c57',roof:'#d0b25e',feast:'#cf9543',ice:'#73bbd7',shrink:'#d67949',seal:'#be8cff',grudge:'#e75876',night:'#7792ba'})[id]||'#7397b4';
  const layer=bake('tile-'+id,174,268,c=>{
  const R=seed(282+id.length);
  for(let j=0;j<4;j++){c.save();c.translate(j%2?173:0,j>1?267:0);c.scale(j%2?-1:1,j>1?-1:1);
@@ -89,5 +89,5 @@ function terrain(){
  for(let i=0;i<12;i++){const a=i*PI/6;let x=87+cos(a)*48,y=132+sin(a)*48;spark(c,x,y,i%3?1:3,tint)}
  });
  g.globalAlpha=.4;g.drawImage(layer,9,34);g.globalAlpha=1;
- if(S.stage===3||id==='feast')for(let i=0;i<12;i++)box(g,13+i*14,283-(S.tick*.23+39*i)%230,1,1,tint)
+ if(S.stage>2||id==='feast')for(let i=0;i<12;i++)box(g,13+i*14,283-(S.tick*.23+39*i)%230,1,1,tint)
 }

@@ -2,7 +2,7 @@
 // A touched lamp burns six seconds. Ghosts replay every five, so a ghost that passes a lamp keeps it lit.
 // Round 1: three lamps lit together drop a chest (one free upgrade). Round 2: five lamps weaken the boss.
 // When the boss arrives, the doors shut around the current view and every coordinate moves back to one screen.
-let LAMPS=false; // build.py turns this on for the private play-test only
+let LAMPS=true; // false = the second floor is one plain screen, without lamps
 const LAMP_LIFE=360,LAMP_LONG=660,LAMP_R=15;
 const roomBounds=(u=0)=>({l:left+37*u,r:S.w-13-37*u,t:topY+58*u,b:S.h-41-58*u});
 const inView=(q,pad=0)=>q.x>S.cam.x-pad&&q.x<S.cam.x+192+pad&&q.y>S.cam.y+24-pad&&q.y<S.cam.y+312+pad;
@@ -26,7 +26,7 @@ function lampRound(){
  if(S.round===1)spots.splice(skip,1);else spots.push([162+R()*60,282+R()*60]);
  S.lamps=spots.map(([x,y])=>({x:round(x),y:round(y),until:0}));
  for(const l of S.lamps){halo(l.x,l.y,'#ffd45a');burst(l.x,l.y,'#ffd45a',10,40)}
- message(S.round===1?'點亮 3 盞燈，分身會幫你顧著':'再點 5 盞燈，Boss 會變弱',3);chirp(300,900,.25,.035,'triangle')
+ message(S.round===1?'燈只亮 '+(lampLife()/60)+' 秒，3 盞要同時亮':'5 盞同時亮，送你一個寶物',3);chirp(300,900,.25,.035,'triangle')
 }
 function lampStep(t){
  if(!S.big)return;
@@ -45,7 +45,7 @@ function lampStep(t){
  for(const l of S.lamps){l.done=true;blast({x:l.x,y:l.y},40,'#ffd45a');burst(l.x,l.y-8,'#ffe48a',26,80)}
  pullXP(p,999);S.score+=1000*S.round;buzz([25,40,45]);S.shake=max(S.shake,5);sfx('clear');
  if(S.round===1){const q=nearestTo(p,S.lamps),d=at(q,p)||1,b=S.b;S.chest={x:clamp(q.x+(q.x-p.x)/d*34,b.l+12,b.r-12),y:clamp(q.y+(q.y-p.y)/d*34+(d<2?34:0),b.t+16,b.b-12),at:t};if(at(S.chest,p)<30)S.chest.y+=S.chest.y<S.h/2?40:-40;S.lampAt=t+150;message('燈全亮了！寶箱出現',2)}
- else{S.weak=true;message('燈全亮了！Boss 血量少 30%',2.4)}
+ else{check('lamp');S.seal={x:S.w/2,y:S.h/2,n:0};message('拿到寶物！想快點打 Boss，去踩中間',3);S.prize.push('relic')}
  }
  if(t%20===0)S.enemies=S.enemies.filter(e=>{
  if(e.type==='boss'||e.type==='foe'||inView(e,40))return true;
@@ -53,7 +53,13 @@ function lampStep(t){
  let x=clamp(2*p.x-e.x,c.x+16,c.x+176),y=clamp(2*p.y-e.y,c.y+48,c.y+288);if(hypot(x-p.x,y-p.y)<56){x=clamp(e.x,c.x+16,c.x+176);y=clamp(e.y,c.y+48,c.y+288)}
  summon(e.type,x,y);return false})
 }
+// Both rounds done early: standing on the seal in the middle calls the boss at once, for extra points.
+function sealStep(t){
+ const q=S.seal;if(!q||t>=S.callT)return;
+ if(at(q,S.p)<16){if(++q.n%10===0)chirp(300+q.n*9,500+q.n*9,.08,.025,'triangle');if(q.n>=45){S.score+=1500+20*(S.callT-t);S.callT=t+1;S.seal=null;message('提早開打！分數加成',1.6)}}else q.n=max(0,q.n-2)
+}
 function chestStep(t){
+ sealStep(t);
  const q=S.chest;if(q){q.x=clamp(q.x,S.b.l+8,S.b.r-8);q.y=clamp(q.y,S.b.t+12,S.b.b-8)}if(!q||t-q.at<30||at(q,S.p)>15)return;
  S.chest=null;S.free++;S.score+=500;halo(q.x,q.y,'#ffd45a');burst(q.x,q.y,'#ffd45a',40,110);sfx('big');buzz(30)
 }
@@ -77,7 +83,7 @@ function closeRoom(){
  for(const o of S.orbs)if(inView(o))fit(o);else{S.xp+=o.v;o.life=0}S.orbs=S.orbs.filter(o=>o.life>0);
  for(const b of S.bags)if(b.point)fit(b.to);
  [S.p,S.decoy,S.sweep,S.chest].forEach(fit);
- S.big=false;S.w=192;S.h=336;S.cam={x:0,y:0};S.lamps=[];S.lampAt=0;S.b=roomBounds();
+ S.big=false;S.w=192;S.h=336;S.cam={x:0,y:0};S.lamps=[];S.lampAt=0;S.seal=null;S.b=roomBounds();
  S.shake=10;S.shut=S.tick;sfx('door');buzz([30,30,30])
 }
 const chestArt=['.kkkkkkkkkk.','kyyyyyyyyyyk','kyoooooooyyk','kooooooooook','kkkkkwwkkkkk','kddddwwddddk','kdoodkkdoodk','kddddddddddk','kkkkkkkkkkkk'],chestMap={k:'#2a1022',y:'#ffe48a',o:'#e09a3c',d:'#8a4a2c',w:'#fff6c4'};
@@ -92,6 +98,7 @@ function drawLamps(){
  else if(!on)box(g,x-1,y-9+round(sin(t*.08)),2,2,t%50<25?'#8fa2d6':'#5d6d9c');
  if(on&&!l.done){box(g,x-9,y+14,19,3,'#0b1026');box(g,x-8,y+15,17*left_,1,l.ghost?'#69ffe4':'#ffd45a')}
  }
+ if(S.seal){const z=S.seal,u=z.n/45;for(let i=0;i<3;i++)ring(g,z.x,z.y,16-i*5,i?'#b8863c':'#ffd45a');glow(g,z.x,z.y,24,'#ffd45a66');stamp(g,skull,{k:'#ffd45a',w:'#fff6c4'},z.x-3,z.y-4);if(u)box(g,z.x-14,z.y+20,28*u,3,'#ffd45a')}
  const q=S.chest;if(q){const h=min(1,(t-q.at)/16),y=q.y-round(sin(h*PI)*14);glow(g,q.x,q.y,26,'#ffd45a88');oval(g,q.x,q.y+6,7,2,'#0b1026');stamp(g,chestArt,chestMap,q.x-6,y-4);if(t%40<20)spark(g,q.x+6,y-6,2,'#fff6c4')}
 }
 // Screen space: lamp count under the top bar, arrows for whatever is off screen.
@@ -109,5 +116,5 @@ function lampHud(){
  };
  for(const e of S.echoes)arrow(e,'#69ffe4',0);
  for(const l of S.lamps)if(!l.done)arrow(l,l.until>t?(l.ghost?'#2f9ea6':'#a8802f'):'#ffd45a',l.until>t?1:2);
- if(S.chest)arrow(S.chest,'#ffffff',2)
+ if(S.seal)arrow(S.seal,'#ffd45a',2);if(S.chest)arrow(S.chest,'#ffffff',2)
 }

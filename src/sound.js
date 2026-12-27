@@ -25,7 +25,7 @@ const setMusic=()=>{
 };
 function syncScore(){
  if(!song||!audio)return;
- let name=SAVE.opt.mute||SAVE.opt.music===false||document.hidden?'off':mode==='home'?'home':mode==='clear'||mode==='won'||mode==='lost'?'door':S?.boss&&S.boss.hp>0?'boss':S?.over?'endless':'fight';
+ let name=SAVE.opt.mute||SAVE.opt.music===false||document.hidden?'off':mode==='home'?'home':mode==='clear'||mode==='won'||mode==='lost'?'door':S?.boss&&S.boss.hp>0?'boss':S?.over||S?.stage===4?'endless':'fight';
  const now=audio.currentTime,soft=mode==='pause'||mode==='level'||mode==='fx'&&fx?.kind==='level';
  if(cue===name&&soft===silence)return;
  silence=soft;

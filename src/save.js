@@ -1,5 +1,5 @@
 // ----- Save file. Every field is checked on the way in: a damaged or half written save must never stop the game from opening.
-const FRESH=()=>({coins:0,own:['blade'],hero:'blade',floor:0,floors:{},wins:{},medals:{},heat:0,tally:{},runs:0,day:'',opt:{num:true,vib:true}});
+const FRESH=()=>({coins:0,own:['blade'],hero:'blade',floor:0,floors:{},wins:{},medals:{},heat:0,tally:{},champ:'',runs:0,day:'',opt:{num:true,vib:true}});
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},count=v=>Number.isFinite(+v)&&+v>0?min(floor(+v),1e9):0;
 function readSave(){
  let q=null;try{const raw=localStorage.getItem('echo.save');if(raw)try{q=JSON.parse(raw)}catch{localStorage.setItem('echo.save.bad',raw)}}catch{}
@@ -9,6 +9,7 @@ function readSave(){
  s.opt={...f.opt,...obj(s.opt)};
  s.own=[...new Set(['blade',...(Array.isArray(s.own)?s.own:[])])].filter(k=>HEROES[k]);
  if(!s.own.includes(s.hero))s.hero='blade';
+ if(!HEROES[s.champ])s.champ='';
  return s
 }
 let SAVE=readSave();
