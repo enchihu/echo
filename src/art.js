@@ -100,5 +100,5 @@ function hero(c,x,y,s,echo,t,flip=false,run=false,blade=false){
   if(atk){R(7,-6,4,2,o);spark(h,11,-6,2,Y)}
  });
  c.save();c.imageSmoothingEnabled=false;c.translate(round(x),round(y));c.scale(flip?-s:s,s);
- c.drawImage(shape,-22,-34);c.restore()
+ if(lit)c.drawImage(rimmed(shape),-24,-36);else c.drawImage(shape,-22,-34);c.restore()
 }

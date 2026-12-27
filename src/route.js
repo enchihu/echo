@@ -39,7 +39,7 @@ function styleCard(key){
  const [desc,name]=RES[key];
  return {cls:'style',col:STYLE_COL,icon:styleIcon(key),name:TXT.style[key][0],tag:fusePair(primary(),partner(key))?'可聯動':'流派',
   desc:key==='slow'&&S.hero==='clock'?desc.replace('8 秒','6.5 秒'):desc,
-  note:[icon(primary()),'滿級 ＋',icon(partner(key)),'3 級 ▸ 覺醒'],res:name}
+  note:[icon(primary()),'5 ＋',icon(partner(key)),'3 ＝ ★'],res:name}
 }
 function draw3(reRoll){
  const R=seed(mix(S.seed,1,S.level+100*S.bonus,S.rolls)),pool=HEROES[S.hero].pool,main=primary(),out=[];
