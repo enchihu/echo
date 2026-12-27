@@ -2,13 +2,13 @@
 
 每 5 秒，過去的你會回來並肩作戰。直式、單指操作的像素肉鴿，免費，無廣告。
 
-**玩法：** 四層樓，打贏頂樓的 Boss 就通關，一局約 4～5 分鐘。通關後可以選擇「加班」再撐 3 分鐘。
+**玩法：** 每招 3 級就練滿。練滿兩招會合體，練滿三招就覺醒。四層樓，打贏頂樓的 Boss 就通關，一局約 4～5 分鐘。通關後可以選擇「加班」再撐 3 分鐘。
 
 - 遊戲本體：`src/game.html`，文字：`src/copy.json`
 - 修改後執行 `python3 build.py`，會重新產生 `index.html`（請勿直接修改 `index.html`）
 - 建置時會合併成單一網頁的檔案：
   - 美術與聲音：`art.js`、`boss.js`、`emblems.js`、`sound.js`、`echo.mp3`
-  - 玩法：`route.js`（抽卡、分身怪招）、`kinds.js`（六種流派、金框招、四個數值、每個角色能拿的招）、`packs.js`（怪群）、`god.js`（無敵與覺醒）、`finale.js`（頂樓、通關、加班）、`hearts.js`（愛心）、`lamps.js`（第 2 層的燈）
+  - 玩法：`route.js`（抽卡、分身怪招）、`kinds.js`（每個角色的 7 種招、滿級合體、覺醒、四個數值）、`packs.js`（怪群）、`god.js`（無敵與覺醒）、`finale.js`（頂樓、通關、加班）、`hearts.js`（愛心）、`lamps.js`（第 2 層的燈）
   - 其他：`medals.js`（成就）、`teach.js`（移動教學）、`save.js`（存檔）
 - 開場贈送金幣：`build.py` 的 `GIFT`，設成 0 就是從零開始
 - 第 2 層的點燈玩法：`src/lamps.js` 的 `LAMPS`，改成 `false` 就變回一般關卡
@@ -18,8 +18,8 @@
 需要 Node.js，不用開瀏覽器：
 
 - `node test/node.js "return checkAll()"`：規則檢查（Boss 不重複、同一局結果相同、通關紀錄、連結、加班）
-- `node test/node.js "return checkRoutes()"`：選牌與流派
+- `node test/node.js "return checkRoutes()"`：抽卡規則和每個角色的招
 - `node test/groups.js`：五種玩家的通關率
-- `test/baseline-v1.6.json`：各角色的基準分數（舊版在 `baseline-v1.0.json`）
+- `test/baseline-v1.7.json`：各角色的基準分數（只能跟同一版比）
 - 也可以用本機伺服器開 `test/check.html`
 - `test/fit.js`：在瀏覽器開 `test/test.html` 後執行 `fitCards()`，檢查升級卡片放不放得下
