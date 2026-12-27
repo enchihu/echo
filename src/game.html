@@ -753,9 +753,9 @@ function drawPrize(kind){
 function offer(reRoll=false){
  S.options=S.prizing?drawPrize(S.prizing):draw3(reRoll);$('actions').hidden=!!S.prizing;pickLock=performance.now()+(reRoll?120:260);if(!reRoll)S.offerAt=performance.now();
  const flowPick=S.options[0]>=30&&S.options[0]<40;
- $('levelTitle').textContent=S.prizing==='relic'?'選一個寶物':S.prizing?'打倒'+BOSSES[S.prizing][0]+'！':flowPick?'這局怎麼打？':S.gift?'獎勵升級':'LEVEL UP  '+pad(S.level);bag($('loadout'));$('loadout').hidden=flowPick;flowBar($('kindbar'));
+ $('levelTitle').textContent=S.prizing==='relic'?'選一個寶物':S.prizing?'打倒'+BOSSES[S.prizing][0]+'！':flowPick?'這局走哪一派？':S.gift?'獎勵升級':'LEVEL UP  '+pad(S.level);bag($('loadout'));$('loadout').hidden=flowPick;flowBar($('kindbar'));
  // The one rule, said when the choice is made and once more on the first cards after it.
- $('menuHint').hidden=!flowPick&&!(!S.prizing&&lights()<1&&S.level<4);$('menuHint').textContent=flowPick?'之後拿金框的卡就亮 1 格，亮 3 格變強，亮 6 格覺醒':'金框的卡會幫你亮 1 格';
+ $('menuHint').hidden=!flowPick&&!(!S.prizing&&lights()<1&&S.level<4);$('menuHint').textContent=flowPick?'金框卡每張亮 1 格，3 格變強，6 格覺醒':'拿金框卡亮 1 格';
  document.querySelectorAll('.pick').forEach((b,k)=>{
  b.hidden=k>=S.options.length;if(b.hidden)return;
  const q=describe(S.options[k]);b.className='pick '+q.cls;b.style.setProperty('--accent',q.col);b.style.setProperty('--base',q.col+'28');
@@ -962,7 +962,7 @@ function starterGift(){
 function stash(){if(!S||S.paid||mode==='home')return;SAVE.open={id:S.id,hero:S.hero,floor:floorOf(),coins:sumPay(payList()),score:S.score};persist()}
 function payOpen(){
  const o=SAVE.open;if(!o)return;delete SAVE.open;const coins=min(count(o.coins),99999);
- if(HEROES[o.hero]&&o.id!==SAVE.lastPaid){record(o.hero,clamp(count(o.floor),1,999),coins);SAVE.lastPaid=o.id;if(count(o.score)>best){best=count(o.score);try{localStorage.setItem('echo.best3',String(best))}catch{}}if(coins)toast('上一局沒打完，補你 '+coins+' 金幣')}
+ if(HEROES[o.hero]&&o.id!==SAVE.lastPaid){record(o.hero,clamp(count(o.floor),1,999),coins);SAVE.lastPaid=o.id;if(count(o.score)>best){best=count(o.score);try{localStorage.setItem('echo.best3',String(best))}catch{}}if(coins)toast('上局中斷，補你 '+coins+' 金幣')}
  persist();showBest()
 }
 function saveBest(){if(!S||S.score<=best)return false;best=S.score;try{localStorage.setItem('echo.best3',String(best))}catch{}showBest();return true}
@@ -1073,7 +1073,7 @@ function card(){
  stamp(c,skull,skullHud,x-198,850,6);font(42,800);c.textAlign='left';c.fillStyle='#ffdcda';c.fillText('×'+S.kills,x-146,887);
  stamp(c,echoMark,echoHud,x+22,848,6);c.fillStyle='#adf9f9';c.fillText('×'+S.hits,x+80,887);
  c.textAlign='center';font(50);c.fillStyle='#ffe6a6';const q=quip();q.forEach((v,i)=>c.fillText(v,w/2,1078+i*72,960));
- box(c,64,1206,w-128,92,'#7a1f3a');font(44);c.fillStyle='#ffe3e3';c.fillText((S.won?'頂樓的 Boss 就是我，來打':'你打得贏我的鬼魂嗎？')+(SITE?'　'+SITE:''),w/2,1268,w-170);
+ box(c,64,1206,w-128,92,'#7a1f3a');font(44);c.fillStyle='#ffe3e3';c.fillText((S.won?'我在頂樓當 Boss，等你來。':'換你來打我的鬼魂。')+(SITE?'　'+SITE:''),w/2,1268,w-170);
  return c.canvas
 }
 let toastTimer;function toast(v){$('toast').textContent=v;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,1900)}
@@ -1083,13 +1083,13 @@ function duelSelf(){const old=nick;nick='過去的你';const d=decodeRun(runLink
 async function share(){
  if(FRAMED){duelSelf();return}
  if(!nick){$('share').hidden=true;$('who').hidden=false;$('nick').focus();return}
- const url=runLink(),text='ECHO｜'+heroName(S.hero)+' '+S.score.toLocaleString('en-US')+' 分。'+(S.won?fmt(S.won/60)+' 通關，我在頂樓等你。':'我倒在第 '+S.stage+' 層。換你跑這張圖！');
+ const url=runLink(),text='ECHO｜'+heroName(S.hero)+' '+S.score.toLocaleString('en-US')+' 分。'+(S.won?fmt(S.won/60)+' 通關，我在頂樓等你。':'我倒在第 '+S.stage+' 層。你能上幾樓？');
  try{if(navigator.share){await navigator.share({text,url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+' '+url);toast('已複製挑戰連結')}catch{toast('無法複製，請改用瀏覽器開啟')}
 }
 function savePic(){$('cardimg').src=card().toDataURL('image/png');$('pic').hidden=false}
 function showHint(){
- const h=$('hint');h.hidden=false;$('start').lastChild.textContent=RIVAL?'接受挑戰':'';$('start').classList.toggle('solo',!RIVAL);$('start').setAttribute('aria-label',RIVAL?'接受挑戰':'開始玩');if(!RIVAL){h.replaceChildren('每 5 秒，過去的你會回來一起打',...(clears()?[]:[document.createElement('br'),'拖曳就能走，攻擊是自動的']));return}
+ const h=$('hint');h.hidden=false;$('start').lastChild.textContent=RIVAL?'接受挑戰':'';$('start').classList.toggle('solo',!RIVAL);$('start').setAttribute('aria-label',RIVAL?'接受挑戰':'開始玩');if(!RIVAL){h.replaceChildren('每 5 秒，分身沿著你的腳步打怪',...(clears()?[]:[document.createElement('br'),'你拖曳移動，角色自動攻擊']));return}
  const a=document.createElement('span'),b=document.createElement('button');a.className='foe';a.textContent=RIVAL.nick+' 的鬼魂';b.textContent='改玩一般模式';
  h.replaceChildren(a,' 在等你',document.createElement('br'),heroName(RIVAL.hero)+' · '+(RIVAL.stage>4?fmt(RIVAL.over)+' 通關':RIVAL.score.toLocaleString('en-US')+' 分')+(RIVAL.old?'（舊版）':''),document.createElement('br'),b);
  b.onclick=()=>{RIVAL=null;try{history.replaceState(null,'',location.href.split('#')[0])}catch{}showHint()}
@@ -1111,8 +1111,8 @@ function endPanel(over,fresh){
 function buildList(){
  const rows=[],row=(ic,name,desc,cls='',n='')=>rows.push([ic,name,desc,cls,n]);
  if(S.flow){const q=KIND[S.flow],n=lights();
-  row(sign(q.sign),q.name+'　'+min(n,FULL)+' / '+FULL+' 格',(n<STRONG?'再 '+(STRONG-n)+' 格變強：':'已變強：')+q.bonus+(SPECIAL[S.hero]?'；'+SPECIAL[S.hero]:'')+(n<FULL?'。拿金框的卡就會亮格':''),n>=STRONG?'gold1':'mint1',min(n,FULL)+'/'+FULL);
-  row(heroIcon(S.hero),'★ '+TXT.god[S.hero],(awake()?'已覺醒。':'再 '+(FULL-n)+' 格覺醒。')+'打怪集滿星星就無敵 6 秒，放出專屬大招',awake()?'gold1':'dim1','★')}
+  row(sign(q.sign),q.name+'　'+min(n,FULL)+' / '+FULL+' 格',(n<STRONG?'再 '+(STRONG-n)+' 格變強：':'已變強：')+q.bonus+(SPECIAL[S.hero]?'；'+SPECIAL[S.hero]:'')+(n<FULL?'。每張金框卡亮 1 格':''),n>=STRONG?'gold1':'mint1',min(n,FULL)+'/'+FULL);
+  row(heroIcon(S.hero),'★ '+TXT.god[S.hero],(awake()?'已覺醒。':'再 '+(FULL-n)+' 格覺醒。')+'打怪集滿星星，無敵 6 秒並放出大招',awake()?'gold1':'dim1','★')}
  S.fuse.forEach(k=>{const d=duoIcon(FK.indexOf(k));d.className='two';row(d,TXT.fuse[k][0],TXT.fuse[k][2],'rain1')});
  S.lv.forEach((v,i)=>{if(v)row(icon(i),v>4?TXT.ult[i][0]:TXT.skill[i]+'　'+v+' / 5',v>4?TXT.ult[i][2]:skills[i][2](v),v>4?'gold1':'',v>4?'MAX':v)});
  if(S.pas)row(heroIcon(S.hero),heroName(S.hero)+' '+['','II','III','IV'][S.pas],(TXT.hero[S.hero][2]?TXT.hero[S.hero][2]+'。':'')+TXT.up[S.hero]+(S.pas>1?'（×'+S.pas+'）':''),'gold1');
@@ -1228,7 +1228,7 @@ function turnGrudge(){
  const e=S.echoes.find(q=>!q.mirror);if(!e)return;
  S.echoes.splice(S.echoes.indexOf(e),1);if(e.stack>1)S.keep=floor(e.stack/2);const life=tier([20,38,70]);
  S.enemies.push({x:e.x,y:e.y,dir:e.dir,path:e.path,k:S.tick%PERIOD,type:'foe',grudge:true,name:'怨靈',hp:life,maxHp:life,r:6,flash:0,wob:0,fire:90});
- halo(e.x,e.y,'#ff4d69');burst(e.x,e.y,'#ff4d69',20,60);message('一隻分身變成怨靈了',1.5,true);chirp(150,520,.35,.045,'sawtooth')
+ halo(e.x,e.y,'#ff4d69');burst(e.x,e.y,'#ff4d69',20,60);message('分身變怨靈了！',1.5,true);chirp(150,520,.35,.045,'sawtooth')
 }
 function wave(){
  const t=S.tick/60;
@@ -1496,7 +1496,7 @@ function release(p,ghostsOnly){
 // One gacha pull: small prizes, with a guaranteed big one.
 function pullOne(p,t){
  S.pity++;const L=S.lv[18],say=x=>{S.shout={text:x,at:t}};
- if(S.pity>=(ult(18)?5:10)||S.grng()<.04){S.pity=0;feed(18,true);wideBlast(16+9*S.stage+3*L,18);S.sharp=240;say(ult(18)?TXT.ult[18][1]:'出金了！！');burst(p.x,p.y,'#ffd45a',40,120);chirp(520,1900,.45,.045,'triangle');return}
+ if(S.pity>=(ult(18)?5:10)||S.grng()<.04){S.pity=0;feed(18,true);wideBlast(16+9*S.stage+3*L,18);S.sharp=240;say(ult(18)?TXT.ult[18][1]:'出金了！');burst(p.x,p.y,'#ffd45a',40,120);chirp(520,1900,.45,.045,'triangle');return}
  const k=floor(S.grng()*5);chirp(700,980,.07,.02);
  if(k===0){for(let i=0;i<10;i++){const a=TAU*i/10+t;S.shots.push({x:p.x,y:p.y,vx:cos(a)*3,vy:sin(a)*3,life:36,echo:false,power:5+2*L,src:18})}say('飛鏢 ×10')}
  else if(k===1){explode(p,62,12+4*L+3*S.stage,false,'#ffd45a',18);say('小爆炸')}
@@ -1647,7 +1647,7 @@ function step(){
  for(const q of S.queue.filter(q=>q.t<=t)){
  if(q.k==='spin'){S.slashes.push({...origin(p),r:q.r,echo:false,life:18,wide:true});for(const e of S.enemies)if(e.hp>0&&at(e,p)<q.r+e.r){damage(e,q.d,false,0);shove(e,p,5)}}
  if(q.k==='boom'){if(S.hero==='rebel')feed(22,true);blast({x:S.cam.x+96,y:S.cam.y+168},150,'#ffb05e');for(const e of S.enemies)damage(e,(12+7*S.stage)*(e.type==='boss'?.6:1),false,7);S.shake=max(S.shake,7);buzz(20);shout('u7',TXT.ult[7][1])}
- if(q.k==='paid'){S.debt=null;if(strong())wideBlast(14+5*S.stage,11);halo(p.x,p.y,'#ffe27a');burst(p.x,p.y,'#ffe27a',26,80);message('付清了，不用扣血！',1.4);chirp(620,1500,.2,.04,'triangle');if(ult(11)&&S.refund<2&&mend()){S.refund++;shout('u11',TXT.ult[11][1])}if(fused('7-11')){wideBlast(14+8*S.stage,11);shout('7-11',TXT.fuse['7-11'][1])}}
+ if(q.k==='paid'){S.debt=null;if(strong())wideBlast(14+5*S.stage,11);halo(p.x,p.y,'#ffe27a');burst(p.x,p.y,'#ffe27a',26,80);message('還清了，沒扣血。',1.4);chirp(620,1500,.2,.04,'triangle');if(ult(11)&&S.refund<2&&mend()){S.refund++;shout('u11',TXT.ult[11][1])}if(fused('7-11')){wideBlast(14+8*S.stage,11);shout('7-11',TXT.fuse['7-11'][1])}}
  if(q.k==='pull')pullOne(p,t);
  if(q.k==='wick'&&q.z.hp>0)explode(q.z,30,(3+S.lv[7]*3)*bang(),false,'#ff4fa3',7);
  if(q.k==='quake'){explode(p,74,14+8*S.stage,false,'#ffb067',PLAIN);S.shake=max(S.shake,5)}
