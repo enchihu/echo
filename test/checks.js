@@ -19,25 +19,32 @@ window.checkAll=async function(){
  {const raw=e.step;let got=0;e.step=()=>{if(e.S.stage===2&&!e.S.seal&&e.S.tick===600)e.S.seal={x:e.S.w/2,y:e.S.h/2,n:0};if(e.S.seal){e.S.p.x=e.S.w/2;e.S.p.y=e.S.h/2;e.S.inv=9}raw();if(e.S.stage===2&&e.S.boss&&!got){got=e.S.tick;throw 'x'}};try{runBot({...opts,seed:91,first:'soul'})}catch(x){if(x!=='x')throw x}finally{e.step=raw}ok('seal calls the boss early',got>600&&got<900,'at '+(got/60).toFixed(1)+' s')}
  const l=runBot({...opts,seed:r.seed??77,first:'blade',late:true,maxTicks:60*60*12});ok('overtime runs and ends',!!e.S.over&&(e.mode==='won'),'mode '+e.mode+'  '+Math.round((e.S.tick-e.S.over)/60)+' s  offWork '+!!e.S.offWork+'  hp '+e.S.hp);
  ok('win stays a win after overtime',!!e.S.won);
- // Fusions: one at 5 and the other at 3.
- e.home();e.start('blade');const s=e.S;s.flow='area';s.pool=[0,1,2,4,6,7,8];const [a,b]=e.FP.find(p=>p.every(i=>s.pool.includes(i)));s.lv[a]=5;s.lv[b]=2;const none=!e.draw3(false).some(c=>c>=100);s.lv[b]=3;ok('fusion needs 5 + 3',none&&e.draw3(false).some(c=>c>=100));
- // Each flow really does what the card says, and nothing before three cells are lit.
- {const set=(h,flow,o)=>{e.home();e.start(h);const s=e.S;s.flow=flow;s.pool=[...Array(19).keys()];for(const i in o)s.lv[i]=o[i];s.enemies=[];s.crng=()=>1;return s},hit=(s,src,echo,extra={})=>{const z={x:s.p.x+5,y:s.p.y,type:'slime',hp:1e6,r:6,...extra};e.damage(z,100,echo,src);z.lost=1e6-z.hp;return z},near=(a,b)=>Math.abs(a-b)<1e-6,good=[];
- const rate=(h,flow,o,src,echo,x={})=>hit(set(h,flow,o),src,echo,{...x}).lost;
- good.push(near(rate('blade','area',{0:4},0,false)/rate('blade','area',{0:3},0,false),1.25));
- good.push(near(rate('storm','ghost',{4:4},19,true)/rate('storm','ghost',{4:3},19,true),1.2));
- good.push(near(rate('claw','ail',{13:4},19,false)/rate('claw','ail',{13:3},19,false),1)&&near(rate('claw','ail',{13:4},19,false,{venom:2})/rate('claw','ail',{13:3},19,false,{venom:2}),1.2));
- good.push(hit(set('claw','ail',{13:4}),19,false).chill>0&&!hit(set('claw','ail',{13:3}),19,false).chill);
- good.push(near(rate('cat','helper',{14:4},14,false)/rate('cat','helper',{14:3},14,false),1.3));
- {const c0=(set('storm','ghost',{4:3}),e.ghostCap()),c1=(set('storm','ghost',{4:4}),e.ghostCap());good.push(c1===c0+2)}
- {const s=set('blade','area',{0:4});s.quake=19;const z={x:s.p.x+5,y:s.p.y,type:'slime',hp:1,r:6};s.enemies=[z];e.damage(z,50,false,19);good.push(s.queue.some(q=>q.k==='quake'))}
- {const go=n=>{const s=set('archer','shot',{1:n});s.shots=[];s.p.cool=0;s.enemies=[{x:s.p.x+20,y:s.p.y,type:'slime',hp:99,r:6}];e.shoot(s.p,false);return [s.shots[0].pier,s.p.cool]},[p0,c0]=go(3),[p1,c1]=go(4);good.push(!p0&&p1===1&&c1<c0)}
- ok('six flows do what they say',good.every(Boolean),good.map(Number).join(''))}
+ // One rule: two at the top fuse by themselves, three awaken, nothing goes past three.
+ {const run=h=>{e.home();e.start(h);return e.S},up=(s,c,n)=>{for(let i=0;i<n;i++)e.gain(c)};let bad=[];
+ for(const h of e.HK){const s=run(h),K=e.KIT[h];up(s,K[0],2);up(s,K[1],2);if(s.fuse.length||e.awake())bad.push(h+' early');up(s,K[1],1);if(s.fuse.join()!==e.keyOf(K[0],K[1])||e.awake())bad.push(h+' two');up(s,K[6],3);if(s.fuse.length!==3||!e.awake())bad.push(h+' three');
+ for(let i=0;i<60;i++){const o=e.openList();if(!o.length)break;e.gain(o[0])}if(s.tops.length!==3||K.some(c=>e.rank(c)<2)||e.openList().length)bad.push(h+' cap')}
+ ok('two at the top fuse, three awaken, never four (18 heroes)',!bad.length,bad.join())}
+ // Fusions that only change numbers do exactly what the sentence says.
+ {const set=(h,...c)=>{e.home();e.start(h);const s=e.S;for(const i of c)if(i>19)s.stats[i-20]=3;else s.lv[i]=5;e.fuseUp();s.enemies=[];s.crng=()=>1;s.shield=false;return s},hit=(s,echo,src=19)=>{const z={x:s.p.x+5,y:s.p.y,type:'slime',hp:1e6,r:6};e.damage(z,100,echo,src);return 1e6-z.hp},near=(a,b)=>Math.abs(a-b)<1e-6,r=(f,g)=>f/g,good=[];let s,a;
+ s=set('clock',8,22);a=hit(s,false);s.shield=true;good.push(near(hit(s,false)/a,1.35));
+ s=set('coach',20,22);s.hp=5;a=hit(s,false);s.hp=10;good.push(near(hit(s,false)/a,1.4/1.2));
+ s=set('clock',21,22);a=hit(s,false);s.runUp=90;good.push(near(hit(s,false)/a,1.3));
+ s=set('night',22,23);a=hit(s,false);s.counter=9;good.push(near(hit(s,false)/a,2));
+ s=set('soul',3,22);a=hit(s,false);s.fed=9;good.push(near(hit(s,false)/a,1.5));
+ s=set('debt',11,22);a=hit(s,false);s.debt={at:1e9,left:9};good.push(near(hit(s,false)/a,1.6*1.5));
+ s=set('debt',11,5);a=hit(s,true)/hit(s,false);s.debt={at:1e9,left:9};good.push(near(hit(s,true)/hit(s,false)/a,2));
+ {const w=()=>({x:s.p.x+9,y:s.p.y,type:'slime',r:6,hp:9});const slips=m=>{s=set('rider',21,23);s.p.moving=m;let n=0;for(let i=0;i<100;i++){s.inv=0;s.hp=9;const b=s.slips||0;e.hurt(w());n+=(s.slips||0)-b}return n};const x=slips(false),y=slips(true);good.push(Math.abs(y-x-20)<2)}
+ s=set('sub',8,23);s.slip=.99;s.inv=0;e.hurt({x:0,y:0,type:'slime',r:6,hp:9});good.push(s.shield===true);
+ s=set('coach',8,20);s.hp=3;for(let i=0;i<2;i++){s.shield=true;s.inv=0;e.hurt({x:0,y:0,type:'slime',r:6,hp:9})}good.push(s.hp===4);
+ ok('number fusions do what they say',good.every(Boolean),good.map(Number).join(''))}
+ // Every fusion has a name, a sentence and a carrier that can carry it; no two share a name.
+ {const bad=[],names=new Set();for(const h of e.HK){const K=e.KIT[h];if(K.length!==7||new Set(K).size!==7||K[0]!==e.HEROES[h].pool[0])bad.push(h);for(const a of K)for(const b of K)if(a<b){const k=a+'-'+b;let t='';try{t=e.fuseSay(k,K[0])}catch{}if(!e.TXT.fuse[k]||!t||/undefined|NaN/.test(t))bad.push(h+k);names.add(k)}for(const a of K)for(const b of K)for(const c of K)if(a<b&&b<c){const n=e.trioName([a,b,c],h);if(/undefined|冰毒/.test(n)||n.length<4)bad.push(h+n)}}
+ ok('all fusions and awakenings are named',!bad.length&&names.size===Object.keys(e.TXT.fuse).length&&new Set(Object.values(e.TXT.fuse).map(v=>v[0])).size===names.size,names.size+' fusions '+bad.slice(0,4))}
  // The four numbers: hearts and speed as shown, dodge exactly one hit in ten per cell, a stat card adds one cell.
  {let bad=[];for(const h of e.HK){e.home();e.start(h);const s=e.S,q=e.HEROES[h].stat;if(q.length!==4||q.some(v=>!(v>=0&&v<=5))||s.hpMax!==3+q[0]||Math.abs(e.speedOf()-1.34*e.speedAt(q[1]))>1e-9)bad.push(h);
  for(const plus of [0,2]){s.stats[3]=plus;let n=0;const w={x:s.p.x+9,y:s.p.y,type:'slime',r:6,hp:9};s.shield=false;s.lv.fill(0);s.cats=[];for(let i=0;i<100;i++){s.inv=0;s.hp=9;const b=s.slips||0;e.hurt(w);n+=(s.slips||0)-b}if(Math.abs(n-(q[3]+plus)*10)>1)bad.push(h+' dodge '+n)}}
  ok('hero numbers are what the page shows (18 heroes)',!bad.length,bad.join())}
- {const s=(e.home(),e.start('blade'),e.S),hp=s.hpMax,was=s.hp;s.options=[20];let done=false;const m=e.mode;ok('health card adds a heart',(()=>{s.flow='area';s.xp=s.need;e.checkLevel(true);s.options=[20];e.select(0);return s.hpMax===hp+1&&s.hp===was+1})())}
+ {const s=(e.home(),e.start('blade'),e.S),hp=s.hpMax,was=s.hp;s.options=[20];let done=false;const m=e.mode;ok('health card adds a heart',(()=>{s.xp=s.need;e.checkLevel(true);s.options=[20];e.select(0);return s.hpMax===hp+1&&s.hp===was+1})())}
  // Cooldown row: every hero, right after the timers are set. The cover must stay between empty and full.
  {let bad=[];for(const h of e.HK){e.home();e.start(h);const s=e.S;for(let i=0;i<19;i++)s.lv[i]=5;s.shield=false;s.shieldTime=420;s.subAt=s.tick+300;for(const q of e.slotList())if(q.cool&&!(q.cool.u>=0&&q.cool.u<=1&&(q.cool.n===undefined||q.cool.n>=0)))bad.push(h+q.key)}ok('cooldown row is sane (18 heroes)',!bad.length,bad.join())}
  // Economy: three hopeless runs still buy the first new hero, once.

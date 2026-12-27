@@ -1,19 +1,20 @@
 // Simple steering bot. Runs the real step() without a clock. Not a human: use it to compare, not to predict.
-// What a player who follows the build wants next: gold cards, the highest first. Without 'path' he just levels what he has.
-window.wish=(e,S,path)=>{const own=S.pool.filter(i=>S.lv[i]).sort((x,y)=>S.lv[y]-S.lv[x]),fresh=S.pool.filter(i=>!S.lv[i]),all=[...own,...fresh];
- return path?[...all.filter(i=>e.isGold(i)),...all.filter(i=>!e.isGold(i))]:all};
-window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1,noise=0,maxTicks=60*60*8,force=null,wild=true,style=null,prize=null,pathFirst=false,lampBot=true,chooser=null,stand=null,circle=false,late=false,god=true,blind=false,flow=null}={}){
+// What a player who builds on purpose wants next. 'path': three things to the top, the furthest one first; aim: which three. Without it he just levels what he has.
+window.wish=(e,S,path,aim)=>{const kit=e.KIT[S.hero],r=e.rank,held=kit.filter(c=>r(c)),want=aim||(held.length>=3?[...held].sort((a,b)=>r(b)-r(a)||(b===kit[0])-(a===kit[0])).slice(0,3):null),
+ worth=c=>path?(want&&want.includes(c)?0:want?10:r(c)?0:5)-r(c)+(c===kit[0]?-.5:0):-r(c);
+ return [...kit].sort((a,b)=>worth(a)-worth(b))};
+window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1,noise=0,maxTicks=60*60*8,force=null,wild=true,style=null,prize=null,pathFirst=false,lampBot=true,chooser=null,stand=null,circle=false,late=false,god=true,blind=false,aim=null}={}){
  const e=__e;let q=seed*7919+13;const rnd=()=>((q=Math.imul(q,1664525)+1013904223>>>0)/4294967296);
  history.replaceState(null,'','#s='+seed);if(e.mode!=='home')e.home();e.start(first);const given=prio;const log={stage:[],rule:[],boss:[],bossAt:[],relics:[]};let buf=[],n=0,bossStart=0,bossSeen=false;
- if(style)e.S.style=style;if(force)Object.assign(e.S,force);
+ if(style)e.S.style=style;if(force){Object.assign(e.S,force);e.fuseUp()}
  let hp=e.S.hp,lost=0,healed=0,hpStage=1;const lostAt=[0,0,0,0,0,0],levelAt=[],killAt=[0,0,0,0,0,0],timeAt=[0,0,0,0,0,0];let kills=0;
  while(n++<maxTicks){
   if(e.mode==='fx'){e.skip();n--;continue}
   const S=e.S,m=e.mode;
   if(m==='won'&&late&&S.won&&!S.over){e.free();e.workLate();continue}
   if(m==='won'||m==='lost')break;
-  if(m==='level'&&chooser){const o=S.options;e.select(chooser==='random'?Math.floor(rnd()*o.length):chooser==='spread'?o.map((v,i)=>[v>=100?9:v<20?S.lv[v]:v>=80?0:3,i]).sort((a,b)=>a[0]-b[0])[0][1]:chooser(S,rnd));continue}
-  if(m==='level'){prio=given||wish(e,S,pathFirst);const o=S.options;if(o[0]>=30&&o[0]<40){e.select(flow??Math.floor(rnd()*o.length));continue}let k=0,b=99;o.forEach((v,i)=>{const r=prio.indexOf(v),s=v>=100?-2:v>=90?rnd():v>=80?(prize==='up'?(v===80?0:1):prize==='loot'?(v===80?1:0):rnd()):v>=40?(wild?(v===44&&S.hpMax<5?60:-.5+rnd()):70):v>=20?(v===24?40:20+v-20):S.lv[v]===4?-1:r<0?50:r;if(s<b){b=s;k=i}});e.select(k);continue}
+  if(m==='level'&&chooser){const o=S.options;e.select(chooser==='random'?Math.floor(rnd()*o.length):chooser==='spread'?o.map((v,i)=>[v<24?e.rank(v):v>=80?0:3,i]).sort((a,b)=>a[0]-b[0])[0][1]:chooser(S,rnd));continue}
+  if(m==='level'){prio=given||wish(e,S,pathFirst,aim);const o=S.options;let k=0,b=99;o.forEach((v,i)=>{const r=prio.indexOf(v),s=v>=90?rnd():v>=80?(prize==='up'?(v===80?0:1):prize==='loot'?(v===80?1:0):rnd()):v>=40?(wild?(v===44&&S.hpMax<5?60:-.5+rnd()):70):v===24?40:r<0?50:e.rank(v)===2?-1:r;if(s<b){b=s;k=i}});e.select(k);continue}
   if(m==='clear'){log.stage.push(+(S.tick/60).toFixed(0));log.boss.push(S.bossKind);log.bossAt.push(+((S.tick-bossStart)/60).toFixed(0));e.free();e.enterDoor(door==='risk'?1:door==='safe'?0:rnd()<.5?0:1);log.rule.push(e.S.rule);continue}
   if(m!=='run')break;
   if(S.boss&&!bossSeen){bossSeen=true;bossStart=S.tick}if(!S.boss)bossSeen=false;
@@ -40,7 +41,7 @@ window.runBot=function({seed=1,first='blade',prio=null,door='risk',lag=0,every=1
   {const s=e.S,z=s.over?5:s.stage;timeAt[z]++;killAt[z]+=s.kills-kills;kills=s.kills;while(levelAt.length<s.level-1)levelAt.push(+(s.elapsed/60).toFixed(0))}
   {const s=e.S;if(s.stage!==hpStage){hpStage=s.stage;hp=s.hp}else if(s.hp!==hp){if(s.hp<hp){lost+=hp-s.hp;lostAt[s.over?5:s.stage]+=hp-s.hp}else healed+=s.hp-hp;hp=s.hp}}
  }
- const S=e.S;return {hero:first,cleared:!!S.won,won:S.won?Math.round(S.won/60):0,awake:S.awakeAt?Math.round(S.awakeAt/60):0,gods:S.gods,bestGod:S.bestGod,kills:S.kills,levelAt:levelAt.slice(0,12),killAt:killAt.join('/'),timeAt:timeAt.map(v=>Math.round(v/60)).join('/'),eaten:S.eaten,lost,healed,lostAt:lostAt.join('/'),fuse:S.fuse.join(),own:S.lv.map((v,i)=>v?i+':'+v:'').filter(Boolean).join(' '),flow:S.flow,lit:e.lights(),strongAt:S.strongAt||0,slips:S.slips||0,max:S.lv.filter(v=>v>4).length,stats:S.stats.join(''),pas:S.pas,loot:JSON.stringify(S.loot),style:S.style,mods:S.mods.join(),ace:S.dealt.indexOf(Math.max(...S.dealt)),dealt:S.dealt.map(Math.round),mode:e.mode,at:S.stage,score:S.score,over:S.over?+((S.tick-S.over)/60).toFixed(0):0,level:S.level,cause:S.cause,relics:S.relics.join(),...log,n}
+ const S=e.S;return {hero:first,cleared:!!S.won,won:S.won?Math.round(S.won/60):0,awake:S.awakeAt?Math.round(S.awakeAt/60):0,gods:S.gods,bestGod:S.bestGod,kills:S.kills,levelAt:levelAt.slice(0,12),killAt:killAt.join('/'),timeAt:timeAt.map(v=>Math.round(v/60)).join('/'),eaten:S.eaten,lost,healed,lostAt:lostAt.join('/'),fuse:S.fuse.join(),own:S.lv.map((v,i)=>v?i+':'+v:'').filter(Boolean).join(' '),tops:S.tops.join(),fused:S.fuse.length,trio:S.tops.length>2?e.trioName():'',firstFuse:S.fuseAt||0,awakeSec:S.awakeAt?Math.round(S.awakeAt/60):0,slips:S.slips||0,max:S.tops.length,stats:S.stats.join(''),pas:S.pas,loot:JSON.stringify(S.loot),style:S.style,mods:S.mods.join(),ace:S.dealt.indexOf(Math.max(...S.dealt)),dealt:S.dealt.map(Math.round),mode:e.mode,at:S.stage,score:S.score,over:S.over?+((S.tick-S.over)/60).toFixed(0):0,level:S.level,cause:S.cause,relics:S.relics.join(),...log,n}
 };
 
 window.pathBot=opts=>window.runBot({...opts,pathFirst:true});
